@@ -1,4 +1,6 @@
-#set document(title: "Epistemic DRO — LinkedIn card (Computer Modern)")
+#import "generated/numbers.typ": *
+
+#set document(title: "Robust to what? — LinkedIn card")
 
 #let paper = rgb("#f7f5f0")
 #let ink = rgb("#1a1a1a")
@@ -10,96 +12,106 @@
 #let white = rgb("#ffffff")
 #let rule = rgb("#dddddd")
 
-#set page(
-  width: 160mm,
-  height: 200mm,
-  margin: 10mm,
-  fill: paper,
-)
-
+#set page(width: 160mm, height: 200mm, margin: 10mm, fill: paper)
 #set text(font: "New Computer Modern", size: 9pt, fill: ink, lang: "en")
 #set par(justify: false, leading: 0.55em, spacing: 0.6em)
 
+#let fmt(x, digits) = {
+  let s = str(calc.round(x, digits: digits))
+  if s.len() > 0 and s.at(s.len() - 1) == "." { s = s.slice(0, s.len() - 1) }
+  let parts = s.split(".")
+  let out = if parts.len() == 1 {
+    if digits == 0 { s } else { s + "." + "000000".slice(0, digits) }
+  } else {
+    let have = parts.at(1).len()
+    if have < digits { s + "." + "000000".slice(0, digits - have) } else { s }
+  }
+  out.replace("-", "−")
+}
+#let pct(x, digits) = fmt(x * 100, digits) + "%"
+#let ci(low, high, digits) = "[" + fmt(low, digits) + ", " + fmt(high, digits) + "]"
+
 #let kicker(body) = text(size: 7pt, tracking: 0.12em, fill: muted)[#body]
 
-#let project-box(title, verdict, detail, color) = block(
+#let finding-box(title, verdict, detail, color) = block(
   width: 100%,
   fill: white,
   stroke: 0.5pt + rule,
-  inset: (x: 7pt, y: 6pt),
+  inset: (x: 7pt, y: 5pt),
   radius: 3pt,
 )[
-  #text(size: 11pt, weight: "bold", fill: ink)[#title]
-  #v(0.15em)
-  #text(size: 8.8pt, weight: "bold", fill: color)[#verdict]
+  #text(size: 10pt, weight: "bold", fill: ink)[#title]
   #v(0.1em)
-  #text(size: 8.4pt, fill: muted)[#detail]
+  #text(size: 8.6pt, weight: "bold", fill: color)[#verdict]
+  #v(0.05em)
+  #text(size: 8.2pt, fill: muted)[#detail]
 ]
 
 #v(2mm)
 
-#kicker[EPISTEMIC-AWARE DRO · 72 US ETFs · 2010–2024 · WORKING PAPER]
+#kicker[DECISION RELIABILITY FOR FINANCIAL ML · 72 US ETFs · 2010–2024]
 
-#v(5mm)
-#text(size: 25pt, weight: "bold", fill: ink)[Three pre-registered attempts.]
+#v(4mm)
+#text(size: 24pt, weight: "bold", fill: ink)[My robust optimizer was active.]
 #v(0.1em)
-#text(size: 25pt, weight: "bold", fill: blue)[The holdout is still untouched.]
+#text(size: 24pt, weight: "bold", fill: blue)[It just wasn't informative.]
 
-#v(2mm)
-#text(size: 11.5pt, fill: muted)[What I learned trying to make uncertainty pay.]
+#v(1.5mm)
+#text(size: 10.5pt, fill: muted)[What I measured instead of another Sharpe ratio.]
 
-#v(5mm)
-#project-box(
-  "v1  Epistemic uncertainty",
-  "H1 / H3 fail  ·  H2 non-inferiority pass",
-  [Ridge mean + bootstrap σ #linebreak() no stable mean or uncertainty signal],
+#v(4mm)
+#finding-box(
+  "1  Direction",
+  "No directional information",
+  [alignment #fmt(dec.align, 2) · paired ΔIC #fmt(dec.dic1, 3) #ci(dec.dic1_lo, dec.dic1_hi, 3) #linebreak()
+  The ranking did not improve at any radius.],
   oxblood,
 )
 
-#v(2mm)
-#project-box(
-  "v2  Conformal quantiles",
-  "Stopped before holdout",
-  [coverage 0.899 / 0.859 #linebreak() information gate 65.4% < 80%],
+#v(1.6mm)
+#finding-box(
+  "2  What the radius did",
+  "A volatility tilt",
+  [vol #pct(dec.vol0, 1) → #pct(dec.vol20, 1) · return #pct(dec.ret0, 1) → #pct(dec.ret20, 1) #linebreak()
+  Sharpe flat. #pct(dec.div1, 1) of the book changed every month.],
   gold,
 )
 
-#v(2mm)
-#project-box(
-  "v3  Conditional tail risk",
-  "Stopped before holdout",
-  [calibration 4.29% vs 4.30% #linebreak() information gate 43.0% < 80%],
-  gold,
+#v(1.6mm)
+#finding-box(
+  "3  What mattered",
+  "Geometry, not the radius",
+  [decision dispersion #fmt(dec.stab0, 3) → #fmt(dec.level_ell20, 3) #ci(dec.dstab_ell20_lo, dec.dstab_ell20_hi, 3) #linebreak()
+  Sharpe difference #fmt(dec.ell_sharpe_diff20, 3) #ci(dec.ell_sharpe_diff20_lo, dec.ell_sharpe_diff20_hi, 3).],
+  blue,
 )
 
-#v(4mm)
-#block(
-  width: 100%,
-  fill: blue,
-  inset: (x: 8pt, y: 7pt),
-  radius: 3pt,
-)[
-  #text(size: 12.5pt, weight: "bold", fill: white)[Calibration ≠ information. Gates > narratives.]
-  #v(0.25em)
-  #text(size: 8.6pt, fill: rgb("#dce8f3"))[
-    One completed result. Two pre-holdout stops. Zero holdout touches. #linebreak()
-    The apparatus is the result.
+#v(3.4mm)
+#block(width: 100%, fill: blue, inset: (x: 8pt, y: 6pt), radius: 3pt)[
+  #text(size: 11.8pt, weight: "bold", fill: white)[A robustness claim needs a direction and an instrument.]
+  #v(0.15em)
+  #text(size: 8.2pt, fill: rgb("#dce8f3"))[
+    My 20% tail rule had ≈5% power. The holdout is still untouched. #linebreak()
+    Pre-registered result kept; the audit is post-hoc and labelled.
   ]
 ]
 
-#v(4mm)
+#v(3.2mm)
+#block(width: 100%, stroke: (top: 0.6pt + rule), inset: (top: 3pt))[
+  #text(size: 7.4pt, fill: muted)[
+    *Pre-registered v1 verdict, kept unchanged:* H1 tail improvement FAIL · H2 Sharpe non-inferiority PASS · H3 uncertainty ablation FAIL.
+  ]
+]
+
+#v(3mm)
 #place(bottom + left)[
   #grid(
     columns: (1fr, auto),
-    [
-      #text(size: 7.4pt, fill: muted)[Paper + code: github.com/kira-ml/epistemic-dro]
-    ],
-    [
-      #text(size: 7.4pt, fill: muted)[Paper CC BY 4.0]
-    ],
+    [#text(size: 7.2pt, fill: muted)[Paper + code: github.com/kira-ml/epistemic-dro]],
+    [#text(size: 7.2pt, fill: muted)[Paper CC BY 4.0]],
   )
-  #v(0.6mm)
-  #text(size: 6.8pt, fill: rgb("#8a8a8a"))[
+  #v(0.5mm)
+  #text(size: 6.6pt, fill: rgb("#8a8a8a"))[
     Not investment advice. No alpha claim. No live deployment. Current-listed; not survivorship-free.
   ]
 ]

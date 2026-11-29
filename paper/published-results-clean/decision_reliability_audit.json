@@ -1,0 +1,847 @@
+{
+  "manifest": {
+    "script": "run_decision_reliability_audit.py",
+    "raw_snapshot": "D:\\quant-finance-ml\\epistemic-dro\\data\\raw_v2",
+    "start": "2010-01-01",
+    "end": "2024-11-30",
+    "train_months": 60,
+    "scenario_months": 60,
+    "seeds": 5,
+    "cost_bps": 10.0,
+    "feature_count": 13,
+    "feature_set": "v1 (13 features, include_derived=False)",
+    "box_kappas": [
+      0.0,
+      0.5,
+      1.0,
+      2.0,
+      5.0,
+      10.0,
+      20.0
+    ],
+    "ellipsoid_kappas": [
+      0.0,
+      2.0,
+      5.0,
+      10.0,
+      20.0,
+      50.0
+    ],
+    "max_weight": 0.05,
+    "selection_cut": 20,
+    "bootstrap": "block-aware percentile, mean block 6, 2000 reps",
+    "months": 179
+  },
+  "summary": {
+    "box": {
+      "0": {
+        "months": 179,
+        "activation": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "penalty_strength": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "alignment": {
+          "mean": -0.04244420676933736,
+          "low": -0.09942095703194465,
+          "high": 0.013791001606642678
+        },
+        "divergence_from_zero": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "stability_divergence": {
+          "mean": 0.11617361249605389,
+          "low": 0.09745833010620118,
+          "high": 0.13490720506196466
+        },
+        "stability_overlap": {
+          "mean": 0.7977046852236781,
+          "low": 0.7781423275997387,
+          "high": 0.8164961384775592
+        },
+        "stability_flip_share": {
+          "mean": 0.9782122905027935,
+          "low": 0.9675977653631286,
+          "high": 0.987709497206704
+        },
+        "boundary_gap": {
+          "mean": 0.03908301541646269,
+          "low": 0.034347942866048434,
+          "high": 0.04435954733186597
+        },
+        "score_ic": {
+          "mean": 0.02101251811044793,
+          "low": -0.009072823249898497,
+          "high": 0.05200861359313252
+        },
+        "top_k_spread": {
+          "mean": 0.0011460736030029048,
+          "low": -0.0007238765105429224,
+          "high": 0.003167363581455009
+        },
+        "net_sharpe": 0.8019251206719358,
+        "max_drawdown": -0.24668575416078453,
+        "cvar95": -0.08400764248376637,
+        "annualized_turnover": 2.2306563236257553,
+        "excess_annual_mean": 0.11012725243694099
+      },
+      "0.5": {
+        "months": 179,
+        "activation": {
+          "mean": 0.25813686752412496,
+          "low": 0.24017487109283758,
+          "high": 0.2768254906119694
+        },
+        "penalty_strength": {
+          "mean": 0.7196890648784762,
+          "low": 0.6556376400117377,
+          "high": 0.7872940240805036
+        },
+        "alignment": {
+          "mean": -0.04244420676933736,
+          "low": -0.09942095703194465,
+          "high": 0.013791001606642678
+        },
+        "divergence_from_zero": {
+          "mean": 0.03138820385835605,
+          "low": 0.023582367449149124,
+          "high": 0.0394357262500371
+        },
+        "stability_divergence": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "stability_overlap": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "stability_flip_share": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "boundary_gap": {
+          "mean": 0.04075470032115974,
+          "low": 0.036263986480575515,
+          "high": 0.04567325201707666
+        },
+        "score_ic": {
+          "mean": 0.029548744506446095,
+          "low": 0.00020762198137778517,
+          "high": 0.06007133418695329
+        },
+        "top_k_spread": {
+          "mean": 0.0015874604139004054,
+          "low": -0.0004360181152033844,
+          "high": 0.003635402630981759
+        },
+        "net_sharpe": 0.8006838104342692,
+        "max_drawdown": -0.24585377759752225,
+        "cvar95": -0.08379833333020803,
+        "annualized_turnover": 2.2016211523326343,
+        "excess_annual_mean": 0.10961724891432992
+      },
+      "1": {
+        "months": 179,
+        "activation": {
+          "mean": 0.5162737350482499,
+          "low": 0.48034974218567517,
+          "high": 0.5536509812239389
+        },
+        "penalty_strength": {
+          "mean": 1.4178797021912102,
+          "low": 1.2884449957065283,
+          "high": 1.5534510783308189
+        },
+        "alignment": {
+          "mean": -0.04244420676933736,
+          "low": -0.09942095703194465,
+          "high": 0.013791001606642678
+        },
+        "divergence_from_zero": {
+          "mean": 0.057375160655473385,
+          "low": 0.04602390128637205,
+          "high": 0.0688762175022901
+        },
+        "stability_divergence": {
+          "mean": 0.1137927770511983,
+          "low": 0.09742810423952547,
+          "high": 0.13039233199917577
+        },
+        "stability_overlap": {
+          "mean": 0.8068890878905006,
+          "low": 0.7860907071062259,
+          "high": 0.8259713924069619
+        },
+        "stability_flip_share": {
+          "mean": 0.9787709497206705,
+          "low": 0.9675977653631286,
+          "high": 0.988268156424581
+        },
+        "boundary_gap": {
+          "mean": 0.0367166733276085,
+          "low": 0.03269263814793683,
+          "high": 0.041058899990984
+        },
+        "score_ic": {
+          "mean": 0.03162865724677605,
+          "low": 0.0024874104432338335,
+          "high": 0.06219204170155434
+        },
+        "top_k_spread": {
+          "mean": 0.0008722665344845876,
+          "low": -0.0011170541552790873,
+          "high": 0.003021429751598785
+        },
+        "net_sharpe": 0.8071622179382785,
+        "max_drawdown": -0.24700929390959614,
+        "cvar95": -0.08352976499792303,
+        "annualized_turnover": 2.410119536489279,
+        "excess_annual_mean": 0.110274676440934
+      },
+      "2": {
+        "months": 179,
+        "activation": {
+          "mean": 1.0325474700964998,
+          "low": 0.9606994843713503,
+          "high": 1.1073019624478777
+        },
+        "penalty_strength": {
+          "mean": 2.7451086981774697,
+          "low": 2.486431940085678,
+          "high": 3.013463217813943
+        },
+        "alignment": {
+          "mean": -0.04244420676933736,
+          "low": -0.09942095703194465,
+          "high": 0.013791001606642678
+        },
+        "divergence_from_zero": {
+          "mean": 0.10536747790859527,
+          "low": 0.08829958749107433,
+          "high": 0.12254738360735709
+        },
+        "stability_divergence": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "stability_overlap": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "stability_flip_share": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "boundary_gap": {
+          "mean": 0.03445989453074643,
+          "low": 0.029801196083873546,
+          "high": 0.03906881648145077
+        },
+        "score_ic": {
+          "mean": 0.03140725740152533,
+          "low": 0.0020249730415196794,
+          "high": 0.061506583766760214
+        },
+        "top_k_spread": {
+          "mean": 0.0010032232983655705,
+          "low": -0.0007139921939709066,
+          "high": 0.002875120449836636
+        },
+        "net_sharpe": 0.7935437006729159,
+        "max_drawdown": -0.24541402140690827,
+        "cvar95": -0.08309159415575651,
+        "annualized_turnover": 3.112004083221662,
+        "excess_annual_mean": 0.107938590085425
+      },
+      "5": {
+        "months": 179,
+        "activation": {
+          "mean": 2.58136867524125,
+          "low": 2.401748710928376,
+          "high": 2.768254906119694
+        },
+        "penalty_strength": {
+          "mean": 6.303080986451815,
+          "low": 5.700110483411662,
+          "high": 6.934683354378481
+        },
+        "alignment": {
+          "mean": -0.04244420676933736,
+          "low": -0.09942095703194465,
+          "high": 0.013791001606642678
+        },
+        "divergence_from_zero": {
+          "mean": 0.22433868165196635,
+          "low": 0.2031667944079493,
+          "high": 0.24540317175921317
+        },
+        "stability_divergence": {
+          "mean": 0.10190478760013572,
+          "low": 0.09346079902620956,
+          "high": 0.1106869468233151
+        },
+        "stability_overlap": {
+          "mean": 0.8279309156436384,
+          "low": 0.8162337740199859,
+          "high": 0.8398240173621079
+        },
+        "stability_flip_share": {
+          "mean": 0.975418994413408,
+          "low": 0.9664804469273743,
+          "high": 0.9837988826815643
+        },
+        "boundary_gap": {
+          "mean": 0.034754716673918606,
+          "low": 0.030298251212499922,
+          "high": 0.039669629179034376
+        },
+        "score_ic": {
+          "mean": 0.030757709205494557,
+          "low": 0.0024932447727583997,
+          "high": 0.05998100882700849
+        },
+        "top_k_spread": {
+          "mean": 0.0017114629428675336,
+          "low": -0.00010887169698499544,
+          "high": 0.0036520282710014542
+        },
+        "net_sharpe": 0.8170196148393641,
+        "max_drawdown": -0.2378364817694152,
+        "cvar95": -0.08194529372190344,
+        "annualized_turnover": 5.839495768531968,
+        "excess_annual_mean": 0.10925230440101667
+      },
+      "10": {
+        "months": 179,
+        "activation": {
+          "mean": 5.1627373504825,
+          "low": 4.803497421856752,
+          "high": 5.536509812239388
+        },
+        "penalty_strength": {
+          "mean": 11.81327363142089,
+          "low": 10.69326522992755,
+          "high": 12.968693382942604
+        },
+        "alignment": {
+          "mean": -0.04244420676933736,
+          "low": -0.09942095703194465,
+          "high": 0.013791001606642678
+        },
+        "divergence_from_zero": {
+          "mean": 0.33073462675414245,
+          "low": 0.3106947845854491,
+          "high": 0.35102307572181246
+        },
+        "stability_divergence": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "stability_overlap": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "stability_flip_share": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "boundary_gap": {
+          "mean": 0.03443384363330721,
+          "low": 0.029767316075043813,
+          "high": 0.03955339509704469
+        },
+        "score_ic": {
+          "mean": 0.03300276336039957,
+          "low": 0.00543706571113463,
+          "high": 0.061270554584208256
+        },
+        "top_k_spread": {
+          "mean": 0.001957340985501017,
+          "low": 0.0002580877704492673,
+          "high": 0.003666330991371005
+        },
+        "net_sharpe": 0.7843047615566053,
+        "max_drawdown": -0.23518627420495153,
+        "cvar95": -0.08129477762040781,
+        "annualized_turnover": 8.281623610202367,
+        "excess_annual_mean": 0.10460194949975107
+      },
+      "20": {
+        "months": 179,
+        "activation": {
+          "mean": 10.325474700965,
+          "low": 9.606994843713505,
+          "high": 11.073019624478777
+        },
+        "penalty_strength": {
+          "mean": 22.342429917848477,
+          "low": 20.238788726461696,
+          "high": 24.517625144385946
+        },
+        "alignment": {
+          "mean": -0.04244420676933736,
+          "low": -0.09942095703194465,
+          "high": 0.013791001606642678
+        },
+        "divergence_from_zero": {
+          "mean": 0.42991399626714893,
+          "low": 0.41128650646105575,
+          "high": 0.4483404961165768
+        },
+        "stability_divergence": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "stability_overlap": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "stability_flip_share": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "boundary_gap": {
+          "mean": 0.03729750747403129,
+          "low": 0.032181790340202125,
+          "high": 0.04322310435773184
+        },
+        "score_ic": {
+          "mean": 0.03288408788944337,
+          "low": 0.005807307015042383,
+          "high": 0.06113418190192584
+        },
+        "top_k_spread": {
+          "mean": 0.0014932512813800236,
+          "low": -0.00011074461322776686,
+          "high": 0.0030324498352165903
+        },
+        "net_sharpe": 0.7927173105045416,
+        "max_drawdown": -0.23159107612595964,
+        "cvar95": -0.08025515187477744,
+        "annualized_turnover": 10.404630362139121,
+        "excess_annual_mean": 0.10592065793170985
+      }
+    },
+    "ellipsoid": {
+      "0": {
+        "months": 179,
+        "activation": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "penalty_strength": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "alignment": {
+          "mean": -0.04244420676933736,
+          "low": -0.09942095703194465,
+          "high": 0.013791001606642678
+        },
+        "divergence_from_zero": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "stability_divergence": {
+          "mean": 0.1161735708404295,
+          "low": 0.09745833212433071,
+          "high": 0.13490722106425443
+        },
+        "stability_overlap": {
+          "mean": 0.799235952642857,
+          "low": 0.7744997957516917,
+          "high": 0.8229335595961385
+        },
+        "stability_flip_share": {
+          "mean": 0.9581005586592178,
+          "low": 0.9301675977653632,
+          "high": 0.9798882681564246
+        },
+        "boundary_gap": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "score_ic": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "top_k_spread": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "net_sharpe": 0.8019249578211629,
+        "max_drawdown": -0.24668575395512482,
+        "cvar95": -0.08400768874159865,
+        "annualized_turnover": 2.230657306435293,
+        "excess_annual_mean": 0.11012722373097143
+      },
+      "2": {
+        "months": 179,
+        "activation": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "penalty_strength": {
+          "mean": 0.6486163757458007,
+          "low": 0.589229593965703,
+          "high": 0.7109076657920513
+        },
+        "alignment": {
+          "mean": -0.04244420676933736,
+          "low": -0.09942095703194465,
+          "high": 0.013791001606642678
+        },
+        "divergence_from_zero": {
+          "mean": 0.04446166203922023,
+          "low": 0.0358675633499559,
+          "high": 0.05332084124597851
+        },
+        "stability_divergence": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "stability_overlap": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "stability_flip_share": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "boundary_gap": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "score_ic": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "top_k_spread": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "net_sharpe": 0.8007420317782092,
+        "max_drawdown": -0.246314319799537,
+        "cvar95": -0.0839283917147889,
+        "annualized_turnover": 2.1719345740894065,
+        "excess_annual_mean": 0.10970419109550913
+      },
+      "5": {
+        "months": 179,
+        "activation": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "penalty_strength": {
+          "mean": 1.5085947023229662,
+          "low": 1.3687776150428685,
+          "high": 1.6565938012158163
+        },
+        "alignment": {
+          "mean": -0.04244420676933736,
+          "low": -0.09942095703194465,
+          "high": 0.013791001606642678
+        },
+        "divergence_from_zero": {
+          "mean": 0.10212482601097003,
+          "low": 0.08866272588643442,
+          "high": 0.11570459327139812
+        },
+        "stability_divergence": {
+          "mean": 0.10821864124135597,
+          "low": 0.09515528408110682,
+          "high": 0.1221673880563417
+        },
+        "stability_overlap": {
+          "mean": 0.8478852782629335,
+          "low": 0.833166803259733,
+          "high": 0.8626007399018658
+        },
+        "stability_flip_share": {
+          "mean": 0.9776536312849162,
+          "low": 0.964217877094972,
+          "high": 0.9882681564245812
+        },
+        "boundary_gap": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "score_ic": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "top_k_spread": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "net_sharpe": 0.7904138612981433,
+        "max_drawdown": -0.24465750940975028,
+        "cvar95": -0.08361196686288647,
+        "annualized_turnover": 2.5569877512057015,
+        "excess_annual_mean": 0.10781585212284178
+      },
+      "10": {
+        "months": 179,
+        "activation": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "penalty_strength": {
+          "mean": 2.7053598471753144,
+          "low": 2.4519295332323794,
+          "high": 2.97538444822023
+        },
+        "alignment": {
+          "mean": -0.04244420676933736,
+          "low": -0.09942095703194465,
+          "high": 0.013791001606642678
+        },
+        "divergence_from_zero": {
+          "mean": 0.18664672654231756,
+          "low": 0.17104670878409717,
+          "high": 0.20198916926517438
+        },
+        "stability_divergence": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "stability_overlap": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "stability_flip_share": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "boundary_gap": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "score_ic": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "top_k_spread": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "net_sharpe": 0.7921585651182456,
+        "max_drawdown": -0.24199910321838614,
+        "cvar95": -0.08315310285062964,
+        "annualized_turnover": 3.307125336919456,
+        "excess_annual_mean": 0.10761607858804886
+      },
+      "20": {
+        "months": 179,
+        "activation": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "penalty_strength": {
+          "mean": 4.662431901474212,
+          "low": 4.222334900872919,
+          "high": 5.116996995736981
+        },
+        "alignment": {
+          "mean": -0.04244420676933736,
+          "low": -0.09942095703194465,
+          "high": 0.013791001606642678
+        },
+        "divergence_from_zero": {
+          "mean": 0.30389243316114223,
+          "low": 0.28714789045396105,
+          "high": 0.32052810900162776
+        },
+        "stability_divergence": {
+          "mean": 0.07910189704367647,
+          "low": 0.07390184538567582,
+          "high": 0.08450702691762262
+        },
+        "stability_overlap": {
+          "mean": 0.9109568929638245,
+          "low": 0.9047514231655989,
+          "high": 0.9175832095183003
+        },
+        "stability_flip_share": {
+          "mean": 0.9530726256983242,
+          "low": 0.9402234636871509,
+          "high": 0.9659217877094972
+        },
+        "boundary_gap": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "score_ic": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "top_k_spread": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "net_sharpe": 0.786366598314293,
+        "max_drawdown": -0.24060461559303603,
+        "cvar95": -0.0833934102758629,
+        "annualized_turnover": 4.558517244799496,
+        "excess_annual_mean": 0.10700010161982557
+      },
+      "50": {
+        "months": 179,
+        "activation": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "penalty_strength": {
+          "mean": 9.61891818991861,
+          "low": 8.742649935799234,
+          "high": 10.544968213491124
+        },
+        "alignment": {
+          "mean": -0.04244420676933736,
+          "low": -0.09942095703194465,
+          "high": 0.013791001606642678
+        },
+        "divergence_from_zero": {
+          "mean": 0.4603604861704213,
+          "low": 0.44678676037773196,
+          "high": 0.47379008494555147
+        },
+        "stability_divergence": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "stability_overlap": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "stability_flip_share": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "boundary_gap": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "score_ic": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "top_k_spread": {
+          "mean": NaN,
+          "low": NaN,
+          "high": NaN
+        },
+        "net_sharpe": 0.7706407260698491,
+        "max_drawdown": -0.23524578660753337,
+        "cvar95": -0.0846707757347035,
+        "annualized_turnover": 6.124689181086029,
+        "excess_annual_mean": 0.10674347073363419
+      }
+    }
+  },
+  "paired_ic": {
+    "box": {
+      "0.5": {
+        "mean_delta_ic": 0.008536226395998174,
+        "low": -0.0001292621598020387,
+        "high": 0.017425674351485985,
+        "share_positive": 0.5418994413407822,
+        "months": 179,
+        "t_stat": 1.4046764552524518
+      },
+      "1": {
+        "mean_delta_ic": 0.010616139136328128,
+        "low": -0.003878582658253803,
+        "high": 0.025929245628549168,
+        "share_positive": 0.5195530726256983,
+        "months": 179,
+        "t_stat": 0.9828315286819035
+      },
+      "2": {
+        "mean_delta_ic": 0.010394739291077402,
+        "low": -0.01243255321537925,
+        "high": 0.03373135909520907,
+        "share_positive": 0.4972067039106145,
+        "months": 179,
+        "t_stat": 0.6352867754536514
+      },
+      "5": {
+        "mean_delta_ic": 0.009745191095046629,
+        "low": -0.021275032449506348,
+        "high": 0.04190928166292316,
+        "share_positive": 0.4972067039106145,
+        "months": 179,
+        "t_stat": 0.4454998656586402
+      },
+      "10": {
+        "mean_delta_ic": 0.011990245249951645,
+        "low": -0.02379794125126755,
+        "high": 0.04666557172795567,
+        "share_positive": 0.5195530726256983,
+        "months": 179,
+        "t_stat": 0.4932834588162513
+      },
+      "20": {
+        "mean_delta_ic": 0.011871569778995443,
+        "low": -0.026125095675809208,
+        "high": 0.048697501758123034,
+        "share_positive": 0.4972067039106145,
+        "months": 179,
+        "t_stat": 0.46111617716641173
+      }
+    }
+  }
+}

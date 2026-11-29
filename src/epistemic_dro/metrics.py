@@ -19,6 +19,7 @@ __all__ = [
     "annualized_turnover",
     "calmar",
     "cvar",
+    "drift_weights",
     "max_drawdown",
     "sharpe",
     "sortino",
@@ -99,6 +100,35 @@ def cvar(
     series = _clean_returns(returns).sort_values()
     k = max(1, int(math.ceil(level * len(series))))
     return float(series.iloc[:k].mean())
+
+
+def drift_weights(
+    weights: pd.Series,
+    realized_returns: pd.Series,
+) -> pd.Series:
+    """Book weights after one month of realized returns.
+
+    The pre-trade weight at the next rebalance is
+
+        w_i(t^-) = w_i(t-1) (1 + r_i(t-1)) / sum_j w_j(t-1) (1 + r_j(t-1)).
+
+    This is the same invariant as the robustfolio harness. It is a separate
+    function so the epistemic-dro runners cannot silently compare a new target
+    against an undrifted book, which understates B1 turnover by roughly 3x and
+    mis-prices the optimizer's turnover term.
+    """
+    w = pd.Series(weights, dtype="float64")
+    r = pd.Series(realized_returns, dtype="float64").reindex(w.index)
+    if r.isna().any():
+        missing = sorted(r.index[r.isna()])
+        raise ValueError(
+            f"drift needs the prior month's return for every holding; missing {missing}"
+        )
+    grown = w * (1.0 + r)
+    total = float(grown.sum())
+    if not np.isfinite(total) or total <= 0.0:
+        raise ValueError(f"drift denominator collapsed to {total!r}")
+    return grown / total
 
 
 def annualized_turnover(

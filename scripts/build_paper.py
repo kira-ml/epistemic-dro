@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import matplotlib
@@ -20,7 +21,12 @@ from matplotlib.patches import FancyBboxPatch, Rectangle
 ROOT = Path(__file__).resolve().parents[1]
 TABLES = ROOT / "results" / "tables"
 PUBLISHED = ROOT / "paper" / "published-results"
-DATA = PUBLISHED if (PUBLISHED / "final_report.json").exists() else TABLES
+CLEAN = ROOT / "paper" / "published-results-clean"
+DEFAULT_DATA = CLEAN if (CLEAN / "final_report.json").exists() else PUBLISHED
+DATA = DEFAULT_DATA if (DEFAULT_DATA / "final_report.json").exists() else TABLES
+_env_data = os.environ.get("EPISTEMIC_DRO_DATA")
+if _env_data:
+    DATA = Path(_env_data)
 PAPER = ROOT / "paper"
 FIGURES = PAPER / "figures"
 GENERATED = PAPER / "generated"
@@ -32,6 +38,176 @@ def _load(name: str) -> dict:
 
 def _fmt(value: float, digits: int = 3) -> str:
     return f"{value:.{digits}f}"
+
+
+def _get(mapping: dict, *keys, default: float = float("nan")) -> float:
+    """Read a nested path from a loaded JSON dict, or return ``default``."""
+    value = mapping
+    for key in keys:
+        if not isinstance(value, dict) or key not in value:
+            return default
+        value = value[key]
+    if isinstance(value, bool):
+        return 1.0 if value else 0.0
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _decision_block() -> list[str]:
+    """Build the ``dec`` record for the decision-reliability numbers."""
+    audit = _load("decision_reliability_audit.json")
+    stress = _load("inference_stress_v1clean.json")
+    summary = audit["summary"]
+    paired = audit["paired_ic"]["box"]
+
+    def cell(geometry: str, kappa: str, field: str, part: str = "mean") -> float:
+        raw = summary.get(geometry, {}).get(kappa, {}).get(field)
+        if isinstance(raw, dict):
+            return float(raw.get(part, float("nan")))
+        if raw is None:
+            return float("nan")
+        return float(raw)
+
+    def paired_cell(kappa: str, field: str) -> float:
+        return _get(paired, kappa, field)
+
+    def stress_cell(label: str, field: str) -> float:
+        return _get(stress, "results", label, "M1_reduced_vs_B5_DRO_point", field)
+
+    def mde_cell(label: str) -> float:
+        return _get(
+            stress,
+            "minimum_detectable_effect",
+            label,
+            "mde_relative_mdd_for_20pct_threshold",
+        )
+
+    dates_path = DATA / "decision_reliability_dates.csv"
+    alignment_abs = float("nan")
+    realized_vol: dict[str, float] = {}
+    realized_mean: dict[str, float] = {}
+    if dates_path.exists():
+        dates = pd.read_csv(dates_path)
+        mask = (dates["geometry"] == "box") & (dates["kappa"] == 0.0)
+        alignment_abs = float(dates.loc[mask, "alignment"].abs().mean())
+        for kappa in (0.0, 1.0, 5.0, 20.0):
+            book = dates[(dates["geometry"] == "box") & (dates["kappa"] == kappa)]
+            series = book.sort_values("date")["net_return"]
+            realized_vol[f"{kappa:g}"] = float(series.std(ddof=1) * np.sqrt(12.0))
+            realized_mean[f"{kappa:g}"] = float(series.mean() * 12.0)
+
+    analysis = _load("decision_reliability_analysis.json")
+    response = analysis["kappa_response"]
+    split = analysis["alignment_split"]
+
+    def change(geometry: str, kappa: str, field: str) -> float:
+        return _get(response, geometry, kappa, field)
+
+    stable = stress.get("stable_across_schemes", {})
+    fields: dict[str, float] = {
+        "A1": cell("box", "1", "activation"),
+        "A1_lo": cell("box", "1", "activation", "low"),
+        "A1_hi": cell("box", "1", "activation", "high"),
+        "A5": cell("box", "5", "activation"),
+        "pen1": cell("box", "1", "penalty_strength"),
+        "pen5": cell("box", "5", "penalty_strength"),
+        "div1": cell("box", "1", "divergence_from_zero"),
+        "div5": cell("box", "5", "divergence_from_zero"),
+        "turn0": cell("box", "0", "annualized_turnover"),
+        "turn1": cell("box", "1", "annualized_turnover"),
+        "turn5": cell("box", "5", "annualized_turnover"),
+        "align": cell("box", "0", "alignment"),
+        "align_lo": cell("box", "0", "alignment", "low"),
+        "align_hi": cell("box", "0", "alignment", "high"),
+        "align_abs": alignment_abs,
+        "ic0": cell("box", "0", "score_ic"),
+        "ic1": cell("box", "1", "score_ic"),
+        "ic2": cell("box", "2", "score_ic"),
+        "ic5": cell("box", "5", "score_ic"),
+        "ic10": cell("box", "10", "score_ic"),
+        "tks0": cell("box", "0", "top_k_spread"),
+        "tks1": cell("box", "1", "top_k_spread"),
+        "stab0": cell("box", "0", "stability_divergence"),
+        "stab1": cell("box", "1", "stability_divergence"),
+        "stab5": cell("box", "5", "stability_divergence"),
+        "ell_stab0": cell("ellipsoid", "0", "stability_divergence"),
+        "ell_stab5": cell("ellipsoid", "5", "stability_divergence"),
+        "ell_stab20": cell("ellipsoid", "20", "stability_divergence"),
+        "ell_sharpe5": cell("ellipsoid", "5", "net_sharpe"),
+        "mde_thr_iid": mde_cell("iid"),
+        "mde_thr_b3": mde_cell("block_3"),
+        "mde_thr_b6": mde_cell("block_6"),
+        "mde_thr_b12": mde_cell("block_12"),
+        "mde_thr_b24": mde_cell("block_24"),
+        "stable_h1": 1.0 if stable.get("H1_pass") else 0.0,
+        "stable_h2": 1.0 if stable.get("H2_pass") else 0.0,
+        "stable_h3": 1.0 if stable.get("H3_pass") else 0.0,
+        "vol0": realized_vol.get("0", float("nan")),
+        "vol5": realized_vol.get("5", float("nan")),
+        "vol20": realized_vol.get("20", float("nan")),
+        "ret0": realized_mean.get("0", float("nan")),
+        "ret5": realized_mean.get("5", float("nan")),
+        "ret20": realized_mean.get("20", float("nan")),
+        "corr_dic_align": _get(split, "correlation_delta_ic_alignment"),
+        "split_neg": _get(split, "negative_alignment", "mean"),
+        "split_pos": _get(split, "positive_alignment", "mean"),
+        "split_diff": _get(split, "difference_negative_minus_positive"),
+        "split_dates_neg": _get(split, "negative_alignment", "dates"),
+        "split_dates_pos": _get(split, "positive_alignment", "dates"),
+        "mdd0": cell("box", "0", "max_drawdown"),
+        "mdd1": cell("box", "1", "max_drawdown"),
+        "mdd5": cell("box", "5", "max_drawdown"),
+        "mdd20": cell("box", "20", "max_drawdown"),
+        "sharpe0": cell("box", "0", "net_sharpe"),
+        "sharpe1": cell("box", "1", "net_sharpe"),
+        "sharpe5": cell("box", "5", "net_sharpe"),
+        "sharpe20": cell("box", "20", "net_sharpe"),
+        "turn20": cell("box", "20", "annualized_turnover"),
+        "ovl_ell0": cell("ellipsoid", "0", "stability_overlap"),
+        "ovl_ell20": cell("ellipsoid", "20", "stability_overlap"),
+        "ell_sharpe_diff20": change("ellipsoid", "20", "sharpe_diff"),
+        "ell_sharpe_diff20_lo": change("ellipsoid", "20", "sharpe_low"),
+        "ell_sharpe_diff20_hi": change("ellipsoid", "20", "sharpe_high"),
+    }
+    for kappa, suffix in (("1", "1"), ("5", "5")):
+        fields[f"dstab{suffix}"] = change("box", kappa, "stability_change")
+        fields[f"dstab{suffix}_lo"] = change("box", kappa, "stability_low")
+        fields[f"dstab{suffix}_hi"] = change("box", kappa, "stability_high")
+    for kappa, suffix in (("1", "1"), ("5", "5"), ("20", "20")):
+        fields[f"dmdd{suffix}"] = change("box", kappa, "mdd_diff")
+        fields[f"dmdd{suffix}_lo"] = change("box", kappa, "mdd_low")
+        fields[f"dmdd{suffix}_hi"] = change("box", kappa, "mdd_high")
+    for kappa, suffix in (("5", "ell5"), ("20", "ell20")):
+        fields[f"dstab_{suffix}"] = change("ellipsoid", kappa, "stability_change")
+        fields[f"dstab_{suffix}_lo"] = change("ellipsoid", kappa, "stability_low")
+        fields[f"dstab_{suffix}_hi"] = change("ellipsoid", kappa, "stability_high")
+        fields[f"level_{suffix}"] = fields["stab0"] + fields[f"dstab_{suffix}"]
+    for kappa in ("1", "2", "5", "10"):
+        fields[f"dic{kappa}"] = paired_cell(kappa, "mean_delta_ic")
+        fields[f"dic{kappa}_lo"] = paired_cell(kappa, "low")
+        fields[f"dic{kappa}_hi"] = paired_cell(kappa, "high")
+        fields[f"dic{kappa}_t"] = paired_cell(kappa, "t_stat")
+    for label, suffix in (
+        ("iid", "iid"),
+        ("block_3", "b3"),
+        ("block_6", "b6"),
+        ("block_12", "b12"),
+        ("block_24", "b24"),
+    ):
+        fields[f"relmdd_{suffix}"] = stress_cell(label, "relative_mdd_point")
+        fields[f"relmdd_low_{suffix}"] = stress_cell(label, "relative_mdd_low")
+        fields[f"relmdd_high_{suffix}"] = stress_cell(label, "relative_mdd_high")
+
+    fields["mde_thr_block"] = fields["mde_thr_b6"]
+    missing = [
+        name for name, value in fields.items() if not isinstance(value, float) or value != value
+    ]
+    if missing:
+        raise ValueError(f"decision numbers contain missing values: {missing}")
+    body = ",\n".join(f"  {name}: {value:.12f}" for name, value in fields.items())
+    return ["#let dec = (", body, ")"]
 
 
 def build_numbers() -> None:
@@ -115,6 +291,7 @@ def build_numbers() -> None:
         f"#let gate = (mi_pass_00_72: {g00['mi_pass_rate']:.12f}, mi_pass_02_72: {g02['mi_pass_rate']:.12f}, mi_pass_05_72: {g05['mi_pass_rate']:.12f}, mi_power_00_72: {g00['mi_power']:.12f}, mi_power_02_72: {g02['mi_power']:.12f}, mi_power_05_72: {g05['mi_power']:.12f}, pooled_power_00_72: {g00['pooled_power']:.12f}, pooled_power_02_72: {g02['pooled_power']:.12f}, pooled_power_05_72: {g05['pooled_power']:.12f}, decile_pass_00_72: {g00['decile_pass_rate']:.12f}, decile_pass_02_72: {g02['decile_pass_rate']:.12f}, decile_pass_05_72: {g05['decile_pass_rate']:.12f}, decile_power_00_72: {g00['decile_power']:.12f}, decile_power_02_72: {g02['decile_power']:.12f}, decile_power_05_72: {g05['decile_power']:.12f}, v1_passes: {v1_passes}, v1_total: {v1_total}, v2_pooled_p: {gate_reeval['v2_sigma']['pvalue']:.12f}, v3_pooled_p: {gate_reeval['v3_sigma']['pvalue']:.12f}, p_min: {p_min:.12f}, block_passes: {block_gate['summary']['block_passes']}, block_total: {block_gate['summary']['total']}, iid_passes: {block_gate['summary']['iid_passes']}, v2_block_max: {v2_block_max:.12f}, v3_block_max: {v3_block_max:.12f})",
         f"#let effect = (mom_ic: {e_mom['mean_ic']:.12f}, mom_ci: ({e_mom['block_ci90'][0]:.12f}, {e_mom['block_ci90'][1]:.12f}), vol_ic: {e_vol['mean_ic']:.12f}, vol_ci: ({e_vol['block_ci90'][0]:.12f}, {e_vol['block_ci90'][1]:.12f}), down_ic: {e_down['mean_ic']:.12f}, down_ci: ({e_down['block_ci90'][0]:.12f}, {e_down['block_ci90'][1]:.12f}), v2_ic: {e_v2['mean_ic']:.12f}, v2_ci: ({e_v2['block_ci90'][0]:.12f}, {e_v2['block_ci90'][1]:.12f}), v3_ic: {e_v3['mean_ic']:.12f}, v3_ci: ({e_v3['block_ci90'][0]:.12f}, {e_v3['block_ci90'][1]:.12f}), trail_ic: {e_trail['mean_ic']:.12f}, trail_ci: ({e_trail['block_ci90'][0]:.12f}, {e_trail['block_ci90'][1]:.12f}))",
     ]
+    lines.extend(_decision_block())
     GENERATED.mkdir(parents=True, exist_ok=True)
     (GENERATED / "numbers.typ").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -134,6 +311,84 @@ def _style() -> None:
             "axes.spines.right": False,
         }
     )
+
+
+def _decision_figure() -> None:
+    """Two-panel decision-reliability figure from the staged per-date panel."""
+    path = DATA / "decision_reliability_dates.csv"
+    analysis_path = DATA / "decision_reliability_analysis.json"
+    if not path.exists() or not analysis_path.exists():
+        return
+    frame = pd.read_csv(path)
+    analysis = json.loads(analysis_path.read_text(encoding="utf-8"))
+    colors = {"box": "#1f5c99", "ellipsoid": "#c46a1b"}
+    labels = {"box": "box (ranking penalty)", "ellipsoid": "ellipsoid (concentration penalty)"}
+    fig, axes = plt.subplots(1, 2, figsize=(9.2, 3.6), dpi=200)
+
+    for geometry in ("box", "ellipsoid"):
+        subset = frame[frame["geometry"] == geometry]
+        grouped = (
+            subset.groupby("kappa")
+            .agg(penalty=("penalty_strength", "mean"), divergence=("divergence_from_zero", "mean"))
+            .reset_index()
+            .sort_values("penalty")
+        )
+        axes[0].plot(
+            grouped["penalty"],
+            grouped["divergence"],
+            marker="o",
+            markersize=3.4,
+            linewidth=1.6,
+            color=colors[geometry],
+            label=labels[geometry],
+        )
+
+        rows = []
+        for kappa, row in analysis["kappa_response"][geometry].items():
+            if not np.isfinite(row.get("stability_change", float("nan"))):
+                continue
+            penalty = grouped.loc[grouped["kappa"] == float(kappa), "penalty"]
+            if penalty.empty:
+                continue
+            rows.append(
+                (
+                    float(penalty.iloc[0]),
+                    row["stability_change"],
+                    row["stability_change"] - row["stability_low"],
+                    row["stability_high"] - row["stability_change"],
+                )
+            )
+        if rows:
+            array = np.asarray(rows, dtype=float)
+            axes[1].errorbar(
+                array[:, 0],
+                array[:, 1],
+                yerr=np.vstack([array[:, 2], array[:, 3]]),
+                marker="o",
+                markersize=3.4,
+                linewidth=1.6,
+                capsize=2.4,
+                color=colors[geometry],
+                label=labels[geometry],
+            )
+
+    axes[0].set_xlabel("Penalty strength (signal SDs)")
+    axes[0].set_ylabel("Decision divergence from $\\kappa=0$")
+    axes[0].set_title("The ellipsoid moves more book per unit penalty", fontsize=10, loc="left")
+    axes[0].legend(frameon=False, fontsize=7.5, loc="upper left")
+
+    axes[1].axhline(0.0, color="#888888", linewidth=0.9, linestyle=":")
+    axes[1].set_xlabel("Penalty strength (signal SDs)")
+    axes[1].set_ylabel("Change in decision dispersion")
+    axes[1].set_title("Only the ellipsoid stabilises", fontsize=10, loc="left")
+    axes[1].legend(frameon=False, fontsize=7.5, loc="lower left")
+
+    for axis in axes:
+        axis.grid(axis="y", color="#e6e6e6", linewidth=0.8)
+        axis.tick_params(labelsize=8)
+    fig.tight_layout()
+    fig.savefig(FIGURES / "reliability_frontier.png", bbox_inches="tight")
+    plt.close(fig)
 
 
 def build_figures() -> None:
@@ -264,6 +519,8 @@ def build_figures() -> None:
     fig.tight_layout()
     fig.savefig(FIGURES / "gate_power.png", bbox_inches="tight")
     plt.close(fig)
+
+    _decision_figure()
 
 
 def build_linkedin_card() -> None:

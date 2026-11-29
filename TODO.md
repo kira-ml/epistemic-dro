@@ -1,20 +1,30 @@
 # TODO — Epistemic-Aware DRO
 
-**Last updated:** 2026-11-11
-**Current state:** v1 closed (H1/H3 fail, H2 non-inferiority pass); v2 and v3 stopped before holdout; the gate/effect-size study is complete and is a **post-hoc methods audit**; **no v4 on this data**; 2025–2026 holdout **untouched**.
-**Release state:** `v1.0.0` tag → `7511597` (paper 7 pages, 2026-11-04); **`v1.0.1` published 2026-11-11 with 7 assets** (corrected 8-page paper, carousel, card, one-pager, summary, LICENSE, CITATION; tag → `7550f5b`; CI green); verifier 63/63; claim-precision and metadata passes complete.  
-**Repo note:** the 2026-11-04 docs/asset pass is committed and pushed to `main`; the original release remains anchored to tag `v1.0.0`, and `v1.0.1` is the current corrected release.
-**Session close (2026-11-04):** GitHub release is live and verified; claim-precision pass is committed; **LinkedIn launch is paused by owner before upload**. No LinkedIn post was made; verified on the activity/Documents tabs (last document is `V2.1 — The Baseline Audit`, fraud detection). Resume only when the owner chooses.
-**2026-11-08:** master TODO, portfolio page, project briefs, and external-review outreach kit prepared outside the repo. External review and launch remain paused; no research change.
-**2026-11-11:** `v1.0.1` published: corrected the H1 relative-MDD interval sign, disclosed the 13-vs-19 feature distinction and the 158-vs-179 evaluation paths, and added numbered references/table formatting. Results unchanged (0.4% point estimate, H1 FAIL; holdout untouched). All 22 unique references were validated against Crossref, NeurIPS, OpenLibrary, and Semantic Scholar; two full published titles were restored. Tag `v1.0.1` → `7550f5b`; 7 assets; asset digest matches the committed paper; CI green. Release: https://github.com/kira-ml/epistemic-dro/releases/tag/v1.0.1
+**Last updated:** 2026-11-29
+**Current state:** v1 frozen verdict (H1/H3 fail, H2 non-inferiority pass); v2/v3 stopped before holdout; **v2.0 decision-reliability edition complete** (post-hoc audit, no verdict change); **no v4 on this data**; 2025–2026 holdout **untouched**; 135 tests; verifier 79/79.
+**Release state:** `v1.0.0` → `7511597`; `v1.0.1` → `7550f5b`; `v1.1.0` → `f6b75dd`. `v2.0.0` is the decision-reliability edition; tag and GitHub release are the remaining manual step.
 **Rule:** the remaining work is **release, verification, and distribution** — not another model search on the same data.
+
+### 2026-11-29 — v2.0 decision-reliability edition
+
+- [x] Propositions 1–3, definitions, and falsification conditions (`docs/21_decision_reliability.md`).
+- [x] `src/epistemic_dro/decision.py`, `bootstrap.py`, `inference.py`.
+- [x] Ellipsoidal-DRO mean-CVaR solver; constant-σ invariance tests for box and ellipsoid.
+- [x] κ × geometry decision audit, 179 months, two geometries (`run_decision_reliability_audit.py`).
+- [x] Response curves, alignment split, MDE (`analyze_decision_reliability.py`, `run_inference_stress.py`).
+- [x] Paper v2 (*Robust to what?*), README, decision log, final-report addendum, project state.
+- [x] Verifier extended to the new artifacts; 79/79 checks pass.
+- [x] v1 edition archived at `paper/archive/v1_holdout_untouched.typ`.
+- [ ] Direct trailing-volatility tilt comparator (the one open technical question).
+- [ ] Tag `v2.0.0`, publish the GitHub release, refresh the one-pager and carousel.
+
 
 ---
 
 ## Ground rules (do not break)
 
 - [ ] **Do not run the 2025–2026 holdout retrospectively.** It is preserved for a genuinely new dataset/model.
-- [ ] **Do not start a v4 on the same data.** The effect-size audit closed the question: survivors' IC intervals include zero; trailing volatility dominates the conditional sigma.
+- [ ] **Do not start a v4 on the same data.** The effect-size audit closed the question: survivors' IC intervals include zero; trailing volatility is the stronger marginal signal, but the conditional sigma is not redundant (incremental IC t=3.86/3.15); the no-v4 decision rests on portfolio performance.
 - [ ] **Do not claim alpha, market-beating performance, investability, causal effects, or live readiness.**
 - [ ] **Keep the v1 label accurate:** “reduced M1” = Ridge mean + bootstrap sigma, not the original LightGBM ensemble.
 - [ ] **Keep the v2/v3 label accurate:** “stopped before holdout.” No holdout result exists.
@@ -28,7 +38,7 @@
 ### 1. Completed release layer
 
 - [x] `paper/published-results/` with aggregate-only tables.
-- [x] `scripts/verify_results.py` — 63/63 checks.
+- [x] `scripts/verify_results.py` - 66/66 checks.
 - [x] `.github/workflows/ci.yml` — tests, lint, verifier, paper build.
 - [x] `paper/mini_paper.pdf`, `paper/linkedin_carousel.pdf`, `paper/linkedin_card.png`, `paper/one_pager.pdf`.
 - [x] `v1.0.0` tag, `RELEASE_NOTES_v1.0.0.md`.
@@ -174,8 +184,8 @@
 - [x] Mini paper, carousel, card, one-pager, post drafts, and one-page summary built.
 - [x] Gate power study: 80% gate zero power at 20% R².
 - [x] Block-aware null: iid 20/21 vs block 3/21; v2/v3 sigma do not survive.
-- [x] Effect-size audit: survivors' IC CIs include zero; trailing vol dominates sigma; **no v4**.
-- [x] 81 tests pass; `ruff` clean; verifier 63/63; CI green (2026-11-07 metadata/verifier pass).
+- [x] Effect-size audit: survivors' IC CIs include zero; trailing vol is stronger marginally; sigma not redundant; **no v4**.
+- [x] 87 tests pass; `ruff` clean; verifier 66/66; clean `_v1clean`/`_v2drift`/`_v3drift` runs staged.
 
 ---
 

@@ -1,6 +1,6 @@
-﻿# Documentation Register — Epistemic-Aware DRO
+﻿# Documentation Register - Epistemic-Aware DRO
 
-**Last reviewed:** 2026-11-02<br>
+**Last reviewed:** 2026-11-29<br>
 **Owner:** Ken Ira Talingting<br>
 **Risk class:** Medium (research prototype; no live capital — see `00_project_charter.md` §12 and `05_risk_register.md`)<br>
 **Frozen protocol:** `v1.0-etf` (tag `docs-freeze-v1`) + `v1.1-rigor` (tag `docs-freeze-v1.1`)
@@ -12,6 +12,8 @@ This is the entry point for the project's documentation. If a document is not li
 | `00_project_charter.md` | Decision, scope, success criteria, kill criteria | G0 | **Frozen — G0 passed; G1 pivoted to ETF** |
 | `01_data_card.md` | Source, schema, PIT rules, leakage audit | G1 | **Frozen - snapshot built; G1 pass with limitation; G-R4 pending** |
 | `19_v2_data_addendum.md` | v2 development snapshot record; no holdout result | v2 | **Addendum - v2 snapshot documented** |
+| `20_v1_drift_correction.md` | Drift, clean v1, and feature-set corrections to the published v1 run | v1 | **Addendum - clean v1 is the paper's run** |
+| `21_decision_reliability.md` | Decision-level theory: box invariance, symmetric-penalty result, cap-active selection | methods | **Active - v2 foundation** |
 | `02_experiment_card.md` | Pre-registered protocol | G3 | **Frozen — v1.1-rigor (2026-11-02)** |
 | `03_model_card.md` | Intended use, limits, monitoring | G4 | **Frozen template — reduced experiment completed** |
 | `04_decision_log.md` | Append-only decision + deviation log | all | **Frozen — append-only** |

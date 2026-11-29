@@ -7,6 +7,7 @@ forbids touching the 2025-2026 holdout.
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 
@@ -32,7 +33,14 @@ def _bh(pvalues: np.ndarray) -> np.ndarray:
 
 
 def main() -> None:
-    uncertainty = pd.read_parquet(ROOT / "results" / "tables" / "v2_uncertainty_dev.parquet")
+    parser = argparse.ArgumentParser(description="v2 uncertainty audit.")
+    parser.add_argument("--input-suffix", default="_dev")
+    parser.add_argument("--output-suffix", default="")
+    args = parser.parse_args()
+
+    uncertainty = pd.read_parquet(
+        ROOT / "results" / "tables" / f"v2_uncertainty{args.input_suffix}.parquet"
+    )
     panel = load_panel(ROOT / "data" / "raw_v2")
     targets = build_targets(panel.returns).reset_index()
     targets = targets.rename(columns={targets.columns[-1]: "target"})
@@ -55,9 +63,7 @@ def main() -> None:
         null = np.empty((n_permutations, x.shape[1]))
         for permutation in range(n_permutations):
             shuffled = rng.permutation(y)
-            null[permutation] = mutual_info_regression(
-                x, shuffled, n_neighbors=5, random_state=0
-            )
+            null[permutation] = mutual_info_regression(x, shuffled, n_neighbors=5, random_state=0)
         pvalues = (1.0 + (null >= actual).sum(axis=0)) / (n_permutations + 1.0)
         actual_rows.append(actual)
         null_rows.append(null)
@@ -83,13 +89,13 @@ def main() -> None:
 
     coverage = {
         "mean_validation_coverage": float(
-            pd.read_csv(ROOT / "results" / "tables" / "v2_returns_dev.csv")
+            pd.read_csv(ROOT / "results" / "tables" / f"v2_returns{args.input_suffix}.csv")
             .groupby("strategy")["validation_coverage"]
             .mean()
             .mean()
         ),
         "mean_test_coverage": float(
-            pd.read_csv(ROOT / "results" / "tables" / "v2_returns_dev.csv")
+            pd.read_csv(ROOT / "results" / "tables" / f"v2_returns{args.input_suffix}.csv")
             .groupby("strategy")["test_coverage"]
             .mean()
             .mean()
@@ -108,7 +114,7 @@ def main() -> None:
             "before the 2025-2026 holdout."
         ),
     }
-    out = ROOT / "results" / "tables" / "v2_uncertainty_audit.json"
+    out = ROOT / "results" / "tables" / f"v2_uncertainty_audit{args.output_suffix}.json"
     out.write_text(json.dumps(output, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(output, indent=2))
     print(f"wrote {out}")

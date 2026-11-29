@@ -8,6 +8,7 @@ from epistemic_dro.metrics import (
     annualized_turnover,
     calmar,
     cvar,
+    drift_weights,
     max_drawdown,
     sharpe,
     sortino,
@@ -64,3 +65,24 @@ def test_calmar_zero_drawdown_is_nan() -> None:
 def test_cvar_rejects_invalid_level() -> None:
     with pytest.raises(ValueError):
         cvar(pd.Series([0.01, -0.01]), level=0.0)
+
+
+def test_drift_weights_matches_the_formula() -> None:
+    weights = pd.Series([0.5, 0.3, 0.2], index=["x", "y", "z"])
+    realized = pd.Series([0.10, -0.05, 0.02], index=["x", "y", "z"])
+    grown = weights * (1.0 + realized)
+    expected = grown / grown.sum()
+    pd.testing.assert_series_equal(drift_weights(weights, realized), expected)
+
+
+def test_drift_weights_preserves_the_unit_sum() -> None:
+    weights = pd.Series([0.4, 0.6], index=["x", "y"])
+    realized = pd.Series([0.25, -0.10], index=["x", "y"])
+    assert drift_weights(weights, realized).sum() == pytest.approx(1.0)
+
+
+def test_drift_weights_rejects_a_missing_prior_return() -> None:
+    weights = pd.Series([0.5, 0.5], index=["x", "y"])
+    realized = pd.Series([0.01, np.nan], index=["x", "y"])
+    with pytest.raises(ValueError, match="prior month's return"):
+        drift_weights(weights, realized)

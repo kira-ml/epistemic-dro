@@ -6,6 +6,15 @@
 **Decision record:** `DEC-20261102-007` (result), `DEC-20261102-008` (close)
 **Scope:** 72 liquid US-listed ETFs, 2010–2024, methods study. Not investment advice. No live deployment.
 
+> **Correction (2026-11-28):** This report predates the clean `_v1clean` run and its
+> numbers are superseded. The paper now uses the 13-feature, `raw_v2`, drifted,
+> duplicate-preserving-bootstrap run. The H1/H3 verdicts are unchanged; the H1
+> point estimate is −0.13% relative (90% CI [−2.29%, +4.18%]) and the CVaR interval
+> includes zero; the H2 Sharpe difference is +0.0052 (90% CI [−0.0147, +0.0246]).
+> See `docs/20_v1_drift_correction.md` and
+> `results/tables/dro_experiment_analysis_v1clean.json`. The old numbers below are
+> retained as the pre-correction record.
+
 ---
 
 ## 1. Executive answer
@@ -196,3 +205,38 @@ See `docs/15_v2_report.md`, `docs/17_v3_report.md`, and `DEC-20261102-010/012`. 
 A follow-up simulation tested the **gate**, not the models. At 72 assets and 179 dates, the 80% date-level MI gate had **zero power** even at a 20% \(R^2\) signal; a pooled, date-blocked test detected the same signal in 100% of seeds. The actual v1 features and v2/v3 sigma also pass the pooled test on development data.
 
 That does **not** promote v1/v2/v3: the pooled test is not a stability test, and its p-values sit at the 30-permutation floor. A block-aware null cuts the 20/21 pooled passes to 3/21; the v2/v3 sigma do not survive. An effect-size audit then finds the three survivors have IC intervals including zero, and trailing volatility dominates the conditional sigma. The correct reading is that the stops were evidence of **instability**, not proof that no signal exists — and no v4 is justified on this data. The 2025–2026 holdout remains untouched. See `docs/18_gate_power_study.md` and `DEC-20261102-014/015/016`.
+
+
+---
+
+## 13. Post-hoc addendum - decision reliability (2026-11-29, v2.0)
+
+**Status:** post-hoc. This section does not change H1/H2/H3 and does not consume the holdout.
+
+The v1 report answered the portfolio-level question. It could not distinguish "the mechanism is absent" from "the experiment could not see it". The v2 audit separates them.
+
+### 13.1 The penalty was active
+
+At the frozen radius the activation ratio is 0.516 [0.480, 0.554] and the decision diverges from the zero-radius book by 5.74% per month (22.4% at kappa = 5). The optimizer is cap-active: about eighteen of the twenty-one held names sit at the 5% cap. The null is not a no-op artifact.
+
+### 13.2 The penalty had no direction
+
+The cross-sectional alignment between the forecast and its scale is -0.042 [-0.099, +0.014]: indistinguishable from zero and sign-unstable across dates. The paired change in the decision-relevant rank IC is +0.0106 [-0.0039, +0.0259] at kappa = 1 and +0.0097 [-0.0213, +0.0419] at kappa = 5. The ranking neither improves nor degrades; the score is perturbed orthogonally to the realized ordering.
+
+The signed prediction of Proposition 2 has the predicted sign and is not detectable: the split is +0.0102 on negative-alignment dates and +0.0112 on positive-alignment dates (Spearman -0.08). The paper reports this as a failed confirmation, not as support.
+
+### 13.3 What the radius does
+
+It is a volatility tilt. Realized volatility falls from 13.71% to 13.34% and mean net return from 12.19% to 11.76% as kappa rises from 0 to 20. The Sharpe is flat; the drawdown improvement at kappa = 20 is 1.51 pp with a 90% interval of [-1.7, +3.3] pp; annualized turnover rises from 2.2x to 10.4x. A direct volatility tilt would very likely reproduce the profile. That comparator is not run and is listed as a limitation.
+
+### 13.4 Geometry
+
+The ellipsoidal concentration penalty reduces decision dispersion across resampled forecasts from 0.116 to 0.108 at kappa = 5 (90% interval [-0.014, -0.001]) and to 0.079 at kappa = 20 ([-0.051, -0.022]). The Sharpe difference at kappa = 20 is -0.016 [-0.061, +0.024]. The stability gain is not distinguishable from free. This is a comparator, not a strategy claim.
+
+### 13.5 Power
+
+The pre-registered H1 rule required the lower 90% bound of the relative MDD improvement to exceed 20%. The minimum detectable effect for that rule is 24.1%, so a true 20% improvement has roughly 5% power. The verdict is identical under iid and block bootstraps at 3, 6, 12, and 24 months. The failure is a specification problem: the rule fused an economic threshold with a statistical test.
+
+### 13.6 Decision
+
+No v4 on this data. Do not run the 2025-2026 holdout. A future attempt needs a directional uncertainty signal, a geometry matched to the constraint set, a decision-level endpoint with declared power, and separated economic and statistical thresholds. See `DEC-20261129-001` to `DEC-20261129-005`.

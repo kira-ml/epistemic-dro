@@ -165,3 +165,44 @@ The reduced M1 (Ridge B0 mean + 5-model bootstrap sigma) ran on 2010–2024, 179
 - [ ] Experiment ledger complete (`experiments/ledger.jsonl`).
 - [ ] Limitations and failure modes written.
 - [ ] No claim beyond the evidence.
+
+
+---
+
+## 14. Decision-reliability layer (v2.0, 2026-11-29)
+
+**Status:** post-hoc diagnostic layer. It does not change the frozen model, the pre-registered tests, or the claim scope.
+
+### 14.1 What is modelled
+
+The object is the *decision map*, not the forecast. Two ambiguity geometries are implemented:
+
+- **Box** (v1): `Pi(w) = kappa * sum_i sigma_i w_i`. Invariant to a constant `sigma` for a long-only, fully invested book (Proposition 1 in `docs/21_decision_reliability.md`).
+- **Ellipsoid** (comparator): `Pi(w) = kappa * ||diag(sigma) w||_2`. Charges concentration; not invariant to a constant `sigma`.
+
+Both are solved as convex programs (LP and SOCP respectively) with the same constraints: long-only, sum to one, 5% cap, linear costs, fatal solver failure.
+
+### 14.2 What is measured
+
+| Diagnostic | Definition | Why it is here |
+|---|---|---|
+| Activation ratio | `kappa * sd_xs(sigma) / sd_xs(mu)` | Separates "inactive radius" from "active but unhelpful" |
+| Alignment | `corr_xs(mu, sigma)` | A symmetric scale is informative about ranking only if it is aligned with the signed error |
+| Penalty strength | `Pi(w) / sd_xs(mu)` | Geometry-agnostic comparison of ambiguity sets |
+| Decision divergence | `0.5 * ||w - w_zero||_1` | How much of the book the penalty changes |
+| Decision dispersion | mean pairwise divergence over bootstrap forecasts | Reliability of the decision under forecast-estimation noise |
+| Boundary gap | standardized k-th vs (k+1)-th score | Proximity of the selection cut to a tie |
+| Score IC / top-k spread | rank IC and selected-minus-rest return | Whether the robust score orders next-month returns |
+
+### 14.3 Results and intended use
+
+The box penalty is active but directionally uninformative (alignment -0.042; paired delta-IC +0.0106 with an interval including zero). It reduces realized volatility and return together: a volatility tilt, not an information channel. The ellipsoidal penalty reduces decision dispersion from 0.116 to 0.079 at kappa = 20 with a Sharpe difference not distinguishable from zero.
+
+**Intended use:** a diagnostic and reporting template for uncertainty-aware allocation methods on this universe. **Out of scope:** live trading, capacity, claims about Wasserstein ambiguity sets, and any claim that a specific uncertainty model is useless in general.
+
+### 14.4 Limits of this layer
+
+- The scale is a five-draw bootstrap standard deviation of a Ridge mean. It is a noisy estimate of the sampling dispersion; an analytic sandwich covariance or a larger bootstrap would estimate the same object more precisely.
+- The ellipsoid uses a diagonal error covariance.
+- The decision-level analysis, the ellipsoid, the block bootstrap, and the MDE are post-hoc.
+- The direct trailing-volatility tilt comparator is not run. Until it is, the "volatility tilt" reading is an interpretation supported by the realized moments, not a decomposed attribution.

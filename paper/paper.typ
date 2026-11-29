@@ -14,11 +14,19 @@
 }
 #let pct(x, digits) = fmt(x * 100, digits) + "%"
 #let ci(low, high, digits) = "[" + fmt(low, digits) + ", " + fmt(high, digits) + "]"
+#let flag(x) = if x >= 0.5 { "stable" } else { "scheme-dependent" }
 
 #set document(
-  title: "The holdout is still untouched",
+  title: "Robust to what?",
   author: "Ken Ira Lacson Talingting",
-  keywords: ("pre-registration", "uncertainty", "DRO", "CVaR", "negative result", "ETFs"),
+  keywords: (
+    "decision reliability",
+    "distributionally robust optimization",
+    "CVaR",
+    "uncertainty",
+    "negative result",
+    "ETFs",
+  ),
 )
 #set page(
   paper: "a4",
@@ -46,6 +54,7 @@
   #it
 ]
 #set figure(numbering: "1")
+#set math.equation(numbering: "(1)")
 #set table(stroke: none, inset: (x: 4pt, y: 3pt))
 #show figure.caption: it => block(width: 100%, above: 0.4em)[
   #set text(size: 8.6pt)
@@ -58,15 +67,15 @@
 // ---------------------------------------------------------------------------
 
 #align(center)[
-  #text(size: 20pt, weight: "bold")[The holdout is still untouched]
+  #text(size: 20pt, weight: "bold")[Robust to what?]
   #v(0.25em)
   #text(size: 11pt)[
-    Three attempts at uncertainty-aware DRO — and two gates that failed in opposite directions
+    Direction and power in uncertainty-aware portfolio decisions
   ]
   #v(0.85em)
   #text(size: 10pt)[Ken Ira Lacson Talingting]
   #v(0.10em)
-  #text(size: 8.5pt, fill: luma(100))[Working paper · November 2026]
+  #text(size: 8.5pt, fill: luma(100))[Working paper v2 · November 2026]
 ]
 
 #v(0.8em)
@@ -79,12 +88,14 @@
 )[
   #set text(size: 9pt)
   #set par(leading: 0.62em)
-  *Status: one completed negative result and two pre-holdout stops, not a strategy.* The first attempt is
-  closed: its tail-improvement test and its uncertainty ablation fail, while its Sharpe non-inferiority
-  guardrail passes. The second and third attempts were stopped by information gates recorded in their
-  plans; those plans and the stop decisions were committed after the development results were computed.
-  The 2025–2026 holdout was never touched. This is a methods study on 72 US-listed ETFs; it makes no alpha, stock-selection,
-  causal, or live-deployment claim. Nothing here is investment advice.
+  *Status: a methods study with a negative result, not a strategy.* The pre-registered portfolio tests were
+  frozen before the analysis and are unchanged: the tail-improvement test and the uncertainty ablation fail,
+  and the Sharpe non-inferiority guardrail passes. The new material is a post-hoc decision-level audit that
+  explains the null and quantifies the power of the test that produced it. The 2025–2026 holdout was never
+  touched. This is a study of 72 US-listed ETFs; it makes no alpha, stock-selection, causal, or
+  live-deployment claim. Nothing here is investment advice. *Review status:* not peer-reviewed; one external
+  reviewer with an applied-mathematics and machine-learning background provided comments. No finance or
+  portfolio-risk referee has reviewed the paper.
 ]
 
 #v(0.7em)
@@ -92,30 +103,38 @@
 #block(inset: (left: 6pt, right: 6pt))[
   #set text(size: 9.5pt)
   #set par(leading: 0.64em)
-  *Abstract.* Does epistemic uncertainty improve the tail-risk/return trade-off of a distributionally
-  robust mean-CVaR portfolio? This paper reports three pre-specified attempts on a point-in-time
-  universe of 72 US ETFs: the first was frozen before its analysis; the second and third were documented
-  together with their stop decisions. In the first attempt, a Ridge baseline has no detectable out-of-sample linear signal
-  (#fmt(b0.r2, 3) pooled $R^2$; mean rank IC #fmt(b0.ic, 3), $t = #fmt(b0.t, 2)$), the original 80% date-level
-  mutual-information audit finds no surviving feature among the 13 frozen features (a pooled
-  re-evaluation finds weak average dependence but not stability), and a reduced uncertainty-aware DRO does not separate from
-  point-estimate DRO: the tail-improvement test fails, the Sharpe non-inferiority guardrail passes, and the
-  uncertainty ablation fails. The second attempt replaces bootstrap sigma with conformalized LightGBM return
-  quantiles; calibration is good (validation coverage #pct(v2_gate.coverage_val, 1),
-  test #pct(v2_gate.coverage_test, 1)), but the uncertainty signal passes only #pct(v2_gate.pass, 1) of
-  date-level information tests against an 80% gate. The third attempt replaces return quantiles with a conditional
-  forecast of next-month absolute return; calibration is good on average (#pct(v3_gate.mean_sigma, 2) vs
-  #pct(v3_gate.mean_realized, 2)), but the signal passes only #pct(v3_gate.pass, 1) and underperforms
-  trailing volatility on development. A synthetic power study shows the 80% date-level gate has
-  **no detectable power (0 of 2 seeds)** at a 20% $R^2$ signal, while an iid pooled test detects the same signal. But the iid
-  pooled test is too permissive: under a block-aware null it cuts 20/21 apparent passes to 3/21, and
-  the second- and third-attempt sigma do not survive. An effect-size audit finds the three block-aware survivors
-  have rank IC intervals that include zero; trailing volatility dominates the conditional sigma. No fourth
-  attempt is justified on this data. The first-attempt closure and the two stops are evidence of **instability**,
-  not proof that no signal exists; and a
-  pooled test is not a substitute for a block-aware gate. The contribution is the apparatus: a frozen
-  protocol, a mandatory baseline, an information gate, a non-degenerate comparator, a preserved holdout,
-  and a clean negative result — plus evidence that the gate itself needs a power and effect-size analysis.
+  *Abstract.* Robust portfolio construction is sold as protection against estimation error. This paper
+  shows that the protection is conditional in three ways that the literature rarely checks, and it measures
+  all three on a frozen panel of 72 US-listed ETFs.
+
+  *Direction.* A box ambiguity set over the mean penalizes each asset by its own uncertainty scale. For a
+  long-only, fully invested book the penalty is invariant to any common shift of the forecasts, so it can
+  only act through the cross-sectional dispersion of the scale; and because the scale is symmetric, it
+  carries no information about the *sign* of the forecast error. We prove the invariance and the symmetry
+  result. The v1 penalty is active — activation ratio #fmt(dec.A1, 2), changing #pct(dec.div1, 1) of the
+  book per month — but the decision-relevant rank IC is flat in the radius, and the cross-sectional
+  alignment between the forecast and its scale is #fmt(dec.align, 3), indistinguishable from zero. What the
+  radius does do is tilt the book toward low-volatility assets: realized volatility falls from
+  #pct(dec.vol0, 1) to #pct(dec.vol20, 1) while mean net return falls from #pct(dec.ret0, 1) to
+  #pct(dec.ret20, 1), leaving the Sharpe flat. The penalty is a volatility tilt, not an information
+  channel.
+
+  *Geometry.* An ellipsoidal ambiguity set charges concentration rather than per-asset ranking, is not
+  invariant to a constant scale, and cuts decision dispersion across resampled forecasts from
+  #fmt(dec.stab0, 3) to #fmt(dec.level_ell20, 3) at a radius where the Sharpe difference is not
+  distinguishable from zero. The geometry of the ambiguity set determines what the decision can learn; the
+  radius does not.
+
+  *Power.* The pre-registered rule required the lower 90% confidence bound on the relative drawdown
+  improvement to exceed 20%. That is a conjunction of an economic threshold and a statistical one, and at
+  179 months it has roughly 5% power against a true 20% improvement: the design would need an effect near
+  #pct(dec.mde_thr_block, 0) to pass. The verdict is unchanged under an iid bootstrap and under stationary
+  block bootstraps at 3, 6, 12, and 24 months, so the failure is not a resampling artifact; it is a
+  specification problem.
+
+  The contribution is the audit: two diagnostics (activation and alignment), a geometry contrast, two
+  propositions, one power calculation, and a decision-level endpoint that is better powered than the
+  portfolio-level test it replaces.
 ]
 
 #v(0.5em)
@@ -126,226 +145,337 @@
 
 = The question
 
-A standard pipeline predicts expected returns [10] and feeds the point estimates into an optimizer.
-The optimizer then concentrates in assets whose returns were overestimated — the error-maximization
-problem [1]. A distributionally robust mean-CVaR optimizer [3–6] can shrink those bets, and an ML
-model that reports *where* it is uncertain could, in principle, tell the optimizer which bets to
-shrink. The 1/N portfolio is the mandatory simple comparator [2], and CVaR is the tail-risk
-functional [7].
+A standard pipeline predicts expected returns [10] and feeds the point estimates into an optimizer. The
+optimizer concentrates in assets whose returns were overestimated — the error-maximization problem [1]. A
+distributionally robust mean-CVaR optimizer [3–6] is supposed to shrink those bets, and an ML model that
+reports *where* it is uncertain is supposed to tell the optimizer which bets to shrink.
 
-That is the hypothesis. It is not the finding.
+That is the hypothesis. This paper is about why it did not hold on this data, and about what would have
+had to be true for it to hold.
 
-*Positioning.* The DRO literature supplies guarantees for a chosen ambiguity set
-[3–6]; the conformal literature supplies marginal coverage guarantees [13, 14]; the
-ML asset-pricing literature supplies forecasts [10]. Those are properties of an
-estimator or a set, not of a portfolio decision. This paper tests the transfer:
-whether a calibrated uncertainty signal survives a monthly, cost-bearing, long-only
-allocation and a date-level stability gate. It does not propose a new estimator; the
-contribution is the apparatus and the documented failure of transfer on this data.
+The v1 protocol asked a portfolio-level question: does an uncertainty-aware DRO improve the tail-risk/return
+trade-off, net of costs, out of sample? It answered no. The tail-improvement test failed, the uncertainty
+ablation failed, and the Sharpe non-inferiority guardrail passed. A negative result is a legitimate outcome,
+and `docs/13_final_report.md` records it.
 
-The project asks a narrow question: does an epistemic-uncertainty layer improve the tail-risk/return
-trade-off of a DRO mean-CVaR portfolio, net of costs, out-of-sample, relative to point-estimate DRO and
-simple baselines? The answer is reported under a frozen protocol, with a clean negative result treated
-as a successful outcome. The project fails only if it is leaky, non-reproducible, or overclaims.
+But a negative portfolio result admits two readings. Either the mechanism does not exist, or the experiment
+could not see it. This paper separates them, and in doing so replaces a single null with a mechanism and a
+measurement.
 
-Three attempts were made. Each had a different object of uncertainty. The first was closed after its reduced
-test; the second and third were stopped by gates written before their results were seen. The 2025–2026
-holdout remains untouched.
+*The mechanism.* A box ambiguity set over the mean penalizes asset $i$ by $kappa sigma_i$. For a
+long-only, fully invested book, a constant part of $sigma$ is absorbed by the budget constraint and drops
+out of the decision (Proposition 1). What remains is a per-asset tilt whose sign is unrelated to the sign of
+the forecast error, because $sigma_i$ is symmetric. A symmetric penalty is a mean-preserving spread of the
+score, and a mean-preserving spread weakly reduces the probability of a correct ranking (Proposition 2). The
+decision-level audit finds no gain, which is that bound seen at the level where the mechanism operates.
 
-One naming convention, fixed here and used throughout. The three attempts are numbered by the uncertainty
-estimator they use. The three tests are named after the property they check. The table gives both, so a
-reader can move between the plain name and the short label without ambiguity.
+*The measurement.* The paper introduces two diagnostics that any uncertainty-aware portfolio study can
+report: the *activation ratio* (how large the penalty is relative to the signal's cross-sectional
+dispersion) and the *alignment* (the cross-sectional correlation between the forecast and its scale). It
+also reports a *decision-level* endpoint — the rank IC and top-$k$ spread of the robust score — which is far
+better powered than the portfolio-level test, because it uses 179 cross-sections of ~70 assets rather than
+179 portfolio returns.
 
-#v(0.5em)
-#figure(
-  table(
-    columns: (auto, 1fr),
-    align: (left, left),
-    inset: (x: 4pt, y: 3.5pt),
-    stroke: none,
-    table.hline(stroke: 0.8pt),
-    table.header([*Name (label)*], [*Meaning in this paper*]),
-    table.hline(stroke: 0.4pt),
-    [Tail-improvement test (H1)], [A 20% relative max-drawdown improvement over point-estimate DRO.],
-    [Sharpe guardrail (H2)], [Net Sharpe non-inferiority within a 0.20 margin.],
-    [Uncertainty ablation (H3)], [Switching uncertainty off changes the tail metrics.],
-    [Attempt 1 (v1)], [Ridge mean plus bootstrap sigma.],
-    [Attempt 2 (v2)], [Conformalized LightGBM return quantiles.],
-    [Attempt 3 (v3)], [Conditional forecast of next-month absolute excess return, used as DRO sigma.],
-    [Ridge baseline (B0)], [Ridge baseline mean model; mandatory before any complex model.],
-    [CVaR-only comparator (B3)], [No uncertainty layer; identical to B5 with zero sigma.],
-    [Point-estimate DRO (B5)], [DRO with zero sigma, so no uncertainty enters.],
-    [Uncertainty-aware DRO (M1)], [The treatment: the DRO portfolio in each attempt, with that attempt's sigma.],
-    table.hline(stroke: 0.8pt),
-  ),
-  caption: [Plain names and their labels. The decision rule is shared; the object of uncertainty changes.],
-  numbering: none,
-)
+*The power problem.* The pre-registered rule was that the lower 90% bound of the relative max-drawdown
+improvement must exceed 20%. That is not a test of a 20% improvement; it is a test that the improvement is at
+least 20% *with 80% confidence*, which requires a true effect near #pct(dec.mde_thr_block, 0). The failure is
+therefore partly a specification failure: the rule fused an economic threshold and a statistical one, and the
+fusion made the test nearly impossible to pass. The same problem appeared in a different guise in two
+subsequent attempts, where an information gate with no detectable power stopped the work before the holdout.
+
+The two failures share a shape. A robustness claim needs a *direction* and an *instrument*. This study had a
+penalty without direction and a gate without power, and it measured both.
 
 // ---------------------------------------------------------------------------
 // 2
 // ---------------------------------------------------------------------------
 
-= Apparatus
+= What reliability means
 
-*Data.* A frozen snapshot of 72 liquid US-listed equity ETFs, 2000-01 to 2026-09, built from Yahoo
-adjusted total-return prices, FRED `TB3MS`, and the Ken French three-factor plus momentum series
-[8, 9]. The
-universe is point-in-time: an ETF enters only on or after its provider first-trade date, and eligibility
-requires at least 36 months of history, a \$5 price floor, and \$1M average daily dollar volume. Breadth
-is 68+ ETFs in every 2010+ month. The snapshot is current-listed, so closed funds are omitted; no
-survivorship-free claim is made.
+A forecast is judged by accuracy. A decision is judged by something else: it is a map from a noisy estimate
+to an action, and its quality depends on where the estimate sits relative to the boundaries of the action
+region. Two forecasts with the same IC can induce decisions with very different reliability.
 
-*Features.* Thirteen lagged ETF features in the frozen v1 set: momentum at 1/3/6/12 months,
-volatility at 3/12 months, 12-month max drawdown, 12-month dollar volume, 36-month beta, and four
-factor exposures. The current code also builds six derived features (downside volatility, skew,
-worst month, volatility ratio, volume shock, and 36-month market correlation), but these were added
-after the v1 audit and are not part of the v1 result. Every feature at month-end $t$ uses only data
-timestamped at or before $t$. The output is cross-sectionally winsorized and ranked, with complete
-cases only.
+The frozen v1 attempt used a box ambiguity set with a Ridge mean and a bootstrap scale. The audit keeps that
+object fixed and adds a second geometry for contrast. The results below are conditional statements about
+this class of decision; they are not a claim that no uncertainty method can work.
 
-*Protocol.* Monthly walk-forward. A 60-month training window, a 12-month validation window, a one-month
-purge, and a 12-month test window [16]. No random splits. Long-only, sum to one, 5% cap, 10 bps one-way
-costs as the primary case, with 5/20/50 bps sensitivity. Net Sharpe is the primary metric; max drawdown
-and CVaR95 are guardrails. The solver is CLARABEL; a solver failure is fatal, with no equal-weight
-fallback.
+== Setup
 
-*Gates.* Five rules did most of the work:
+At each rebalance there are $n$ assets and a decision set
+$cal(W) = {w in RR^n : bold(1)^top w = 1, 0 <= w_i <= u}$, with cap $u$. The forecast is
+$(hat(mu), hat(sigma))$, with $hat(sigma) >= 0$. The scenario matrix $R$ holds $T$ historical monthly
+returns. The empirical CVaR at level $1 - alpha$ uses the Rockafellar–Uryasev representation [7]
 
-+ a mandatory Ridge B0 baseline before any complex model;
-+ a date-blocked mutual-information audit with a permutation null;
-+ a target-shuffling falsification test;
-+ a counter-metric gate requiring Sharpe, max drawdown, and CVaR95 to pass together; and
-+ a pre-holdout information gate for any new uncertainty signal.
+$ "CVaR"_(1-alpha)(w) = min_tau [ tau + 1/((1-alpha)T) sum_(s=1)^T (-R_s^top w - tau)^+ ] , $
 
-The last gate is why the holdout survived.
+which is convex and positively homogeneous in $w$. The decision solves
+
+$ max_(w in cal(W)) hat(mu)^top w - Pi_kappa(w; hat(sigma)) - lambda "CVaR"_(1-alpha)(w)
+  - c ||w - w^-||_1 , $ <eq-decision>
+
+with $Pi_kappa$ the worst-case expected-return loss over an ambiguity set, $w^-$ the drifted previous book,
+and $c$ the one-way cost.
+
+*Box.* $cal(U)^"box"_kappa = {mu : |mu_i - hat(mu)_i| <= kappa hat(sigma)_i}$. For $w >= 0$,
+
+$ Pi^"box"_kappa (w; hat(sigma)) = kappa sum_i hat(sigma)_i w_i . $ <eq-box>
+
+*Ellipsoid.* $cal(U)^"ell"_kappa = {mu : (mu - hat(mu))^top Sigma_mu^(-1) (mu - hat(mu)) <= kappa^2}$
+with $Sigma_mu = "diag"(hat(sigma)_i^2)$. The support function gives [3, 4, 18]
+
+$ Pi^"ell"_kappa (w; hat(sigma)) = kappa || "diag"(hat(sigma)) w ||_2 . $ <eq-ell>
+
+Both are convex. @eq-box is linear; @eq-ell is a second-order cone term.
+
+== Three results
+
+#block(
+  width: 100%,
+  inset: (left: 8pt, right: 6pt),
+  stroke: (left: 1.2pt + luma(120)),
+)[
+  *Proposition 1 (a box penalty acts only through the cross-sectional dispersion of the scale).* If
+  $hat(sigma) = s bold(1)$ for some $s >= 0$, then for every $kappa >= 0$ the optimal set of
+  @eq-decision under @eq-box is identical to the optimal set at $kappa = 0$. For a general $hat(sigma)$, the
+  penalty changes the objective only through $hat(sigma) - macron(sigma)bold(1)$.
+
+  _Proof._ For $w in cal(W)$, $bold(1)^top w = 1$, so $kappa hat(sigma)^top w = kappa s$ when
+  $hat(sigma) = s bold(1)$. The objective differs from the $kappa = 0$ objective by the constant
+  $-kappa s$, so the argmax is unchanged. Writing $hat(sigma) = macron(sigma)bold(1) + (hat(sigma) -
+  macron(sigma)bold(1))$ gives the general statement.
+]
+
+The consequence is uncomfortable for the label. A "distributionally robust" portfolio built on a box
+ambiguity set is *not* robust to a common adverse shift of all mean forecasts when the book is fully invested
+and long-only. The common shift cannot be hedged by changing weights, so it drops out of the decision. The
+only channel is the relative uncertainty across assets.
+
+The natural scale-free summary is the *activation ratio*
+
+$ A(kappa) = kappa dot ("sd"_"xs"(hat(sigma))) / ("sd"_"xs"(hat(mu))) , $ <eq-activation>
+
+where $"sd"_"xs"$ is the cross-sectional standard deviation. $A = 0$ means the penalty cannot reorder any
+pair of assets; $A = 1$ means it shifts the score by one signal standard deviation. The v1 run has
+$A(1) = #fmt(dec.A1, 2)$ with a 90% block interval #ci(dec.A1_lo, dec.A1_hi, 2). The penalty was **not**
+vacuous. That distinction matters: a null result from an inactive penalty is uninformative, while a null
+result from an active penalty is evidence about the mechanism.
+
+#block(
+  width: 100%,
+  inset: (left: 8pt, right: 6pt),
+  stroke: (left: 1.2pt + luma(120)),
+)[
+  *Proposition 2 (a symmetric scale penalty is a mean-preserving spread of the score).* Consider a pair of
+  assets with latent mean difference $Delta = mu_i - mu_j$ and estimate
+  $hat(Delta) = Delta + epsilon$, with $EE[epsilon] = 0$ and $"Var"(epsilon) = tau^2$. Treat
+  $delta = hat(sigma)_i - hat(sigma)_j$ as fixed. The box score ranks the pair correctly with probability
+
+  $ p(kappa | delta) = Phi((Delta - kappa delta) / tau) . $ <eq-pair>
+
+  Hence $partial p \/ partial kappa = -(delta \/ tau) phi((Delta - kappa delta) \/ tau)$: the penalty helps the
+  pair if and only if $delta$ has the *opposite* sign to $Delta$. If $delta$ is independent of $Delta$ and
+  symmetric about zero with variance $v$, then to second order in $kappa$,
+
+  $ EE_delta[p(kappa | delta)] approx Phi(Delta \/ tau) + (kappa^2 v) / (2 tau^2) Phi''(Delta \/ tau)
+    <= Phi(Delta \/ tau) quad "for" Delta > 0 , $ <eq-jensen>
+
+  _because $Phi''(z) = -z phi(z) < 0$ for $z > 0$. An uninformative symmetric scale penalty therefore
+  weakly reduces ranking accuracy; it is an added noise term, not a shrinkage of the error._
+]
+
+The relevant diagnostic is not the calibration of $hat(sigma)$ but its cross-sectional *alignment* with the
+signed forecast error. Define
+
+$ a_t = "corr"_"xs"(hat(mu)_t, hat(sigma)_t) . $ <eq-alignment>
+
+If $a_t approx 0$ on average, @eq-jensen gives no systematic gain, and the second-order loss it predicts may
+be too small to detect. The sign of $partial p \/ partial kappa$ is then not systematically favourable.
+
+The result is easy to miss because a well-calibrated interval says how *large* the error is, not which way
+it points. Penalizing $hat(mu)$ by $hat(sigma)$ treats a scale estimate as if it were a location correction.
+For a symmetric error law the Bayes-optimal point forecast of the mean is $hat(mu)$, not
+$hat(mu) - kappa hat(sigma)$. The box penalty is a conservative decision rule, and conservatism has to be
+justified by the asymmetry of the loss, not by an expectation that the mean is lower.
+
+#block(
+  width: 100%,
+  inset: (left: 8pt, right: 6pt),
+  stroke: (left: 1.2pt + luma(120)),
+)[
+  *Proposition 3 (in the cap-active regime the decision is a selection).* Suppose the cap binds on at least
+  $k = ceil(1 \/ u)$ assets and the CVaR term is locally linear with per-asset marginal $gamma_i$ (a fixed
+  active scenario set). Then @eq-decision is a linear program with coefficient
+  $c_i = hat(mu)_i - kappa hat(sigma)_i - lambda gamma_i$. The optimal solution is a vertex: $w_i = u$ on the
+  $k$ assets with the largest $c_i$, zero elsewhere, up to one fractional asset. Consequently:
+
+  + the decision depends on the *ordering* of $c$, not its levels;
+  + the decision map is discontinuous in $hat(mu)$: a perturbation that swaps the $k$-th and $(k+1)$-th
+    coefficient changes the book by $u$ in two assets;
+  + the probability of such a swap under forecast noise is decreasing in the standardized boundary gap
+    $g_k = (c_((k)) - c_((k+1))) \/ "sd"_"xs"(c)$.
+]
+
+In this regime the average IC is the wrong diagnostic. What matters is the gap at the cut. A model can have
+a positive average IC and a boundary gap that is pure noise; it will then churn the selected set without
+improving it. The propositions are proved in full in `docs/21_decision_reliability.md`.
+
+== What the audit measures
+
+All quantities are computed per rebalance date and aggregated with a stationary block bootstrap of the mean
+(mean block length 6 months, 2000 repetitions). The block scheme is the default because max drawdown is a
+path functional and an iid resample of months destroys the clustering that creates it.
+
+#figure(
+  table(
+    columns: (1.25fr, 2.2fr, 2.0fr),
+    align: (left, left, left),
+    inset: (x: 4pt, y: 3.5pt),
+    stroke: none,
+    table.hline(stroke: 0.8pt),
+    table.header([*Quantity*], [*Definition*], [*Reading*]),
+    table.hline(stroke: 0.4pt),
+    [Activation $A$], [@eq-activation], [0 = inactive; 1 = as large as the signal],
+    [Penalty strength], [$Pi_kappa(w; hat(sigma)) \/ "sd"_"xs"(hat(mu))$], [Geometry-agnostic; match this, not $kappa$],
+    [Alignment $a$], [@eq-alignment], [Sign and size of the uncertainty/forecast relation],
+    [Decision divergence], [$1/2 ||w - w^((0))||_1$], [Fraction of the book changed by the penalty],
+    [Stability divergence], [mean pairwise divergence over bootstrap forecasts], [Decision noise from forecast estimation],
+    [Boundary gap $g_k$], [standardized $k$-th vs $(k+1)$-th score], [Proximity of the cut to a tie],
+    [Score IC], [$"Spearman"(s_t, r_(t+1))$], [Does the robust score rank next-month returns?],
+    table.hline(stroke: 0.8pt),
+  ),
+  caption: [Decision-level diagnostics. Reliability is two-dimensional: stability without informativeness is inertia, and informativeness without stability is noise-chasing.],
+  numbering: none,
+)
 
 // ---------------------------------------------------------------------------
 // 3
 // ---------------------------------------------------------------------------
 
-= Attempt 1: epistemic uncertainty (v1)
+= Apparatus
 
-The first attempt used the original design: Ridge B0 mean, a five-model bootstrap uncertainty proxy, and
-a box DRO with a CVaR penalty. The original LightGBM ensemble was not fitted because the information
-audit failed first.
+*Data.* Two frozen snapshots of the same 72 current-listed equity ETFs. The 2024-12 snapshot carries the v1
+diagnostics; a 2026-11 snapshot (data through 2026-10) carries the portfolio run, restricted to 2010–2024,
+and the v2/v3 development runs. Every development run stops at 2024-11, so the 2025–2026 holdout is
+untouched. Prices are Yahoo adjusted total returns; the risk-free rate is FRED `TB3MS`; factors are the Ken
+French three-factor and momentum series [8, 9]. The universe is point-in-time: an ETF enters only on or after
+its first-trade date, with at least 36 months of history, a \$5 price floor, and \$1M average daily dollar
+volume. Breadth is 68+ ETFs in every 2010+ month. The snapshot is current-listed, so closed funds are
+omitted; no survivorship-free claim is made.
 
-*The mean forecast is null.* Ridge B0 [11], 14 folds, 11,328 out-of-sample rows over #b0.months
-months with predictions, 2010–2024: pooled OOS $R^2 = #fmt(b0.r2, 3)$, mean monthly rank IC
-#fmt(b0.ic, 3), $t = #fmt(b0.t, 2)$. A shuffled-target run gives mean IC #fmt(-0.004, 3),
-$t = #fmt(-0.48, 2)$: the null is not an obvious leak.
+*Features and model.* Thirteen lagged ETF features: momentum at 1/3/6/12 months, volatility at 3/12 months,
+12-month max drawdown, 12-month dollar volume, 36-month beta, and four factor exposures. Every feature at
+month-end $t$ uses only data timestamped at or before $t$. The forecast is a Ridge regression [11] on
+standardized features, fitted monthly on a rolling 60-month window. `sigma` is the standard deviation of the
+fitted mean across five date-block bootstrap resamples. That is an estimate of the *sampling* dispersion of
+the forecast, not of the conditional return distribution, and the paper keeps that object fixed.
 
-*The features do not survive.* A date-blocked mutual-information audit over 259 cross-sections of the
-13 frozen v1 features finds no feature that beats a permutation null in 80% of dates. The best pass
-rate is 0.552 (vol_12m). Under the looser reading of the protocol sentence — drop only features that
-fail in at least 80% of dates — 12 of 13 would survive; the strict 80% pass-rate rule is the one
-applied. LightGBM [12] is not justified under that rule.
+*Protocol.* Monthly walk-forward, 60-month training window, one-month purge, 12-month test window [16]. No
+random splits. Long-only, sum to one, 5% cap, 10 bps one-way costs, with 5/20/50 bps sensitivity. Net Sharpe
+is the primary metric; max drawdown and CVaR95 are guardrails. The solver is CLARABEL; a solver failure is
+fatal, with no equal-weight fallback.
 
-*The reduced DRO does not separate.* Table 1 reports the main result. The reduced M1 re-fits the same
-Ridge specification monthly on a rolling 60-month window, so its DRO backtest spans 179 months; the
-14-fold B0 diagnostic above has 158 months with predictions. The two paths share the universe,
-features and model class, but they are not the same test windows. The uncertainty-aware portfolio has
-a slightly higher Sharpe and a marginally smaller drawdown than point-estimate DRO, but the paired
-bootstrap intervals include zero for the tail differences. The
-#pct(v1_boot.rel_mdd_point, 1) relative max-drawdown improvement is far below the pre-registered 20%
-threshold.
-
-#figure(
-  table(
-    columns: (1.4fr, auto, auto, auto, auto),
-    align: (left, right, right, right, right),
-    inset: 5pt,
-    stroke: none,
-    table.hline(stroke: 0.8pt),
-    table.header([*Strategy*], [*Net Sharpe*], [*Max DD*], [*CVaR95*], [*Turnover*]),
-    table.hline(stroke: 0.4pt),
-    [M1 reduced], [#fmt(v1.m1.sharpe, 3)], [#pct(v1.m1.mdd, 2)], [#pct(v1.m1.cvar, 2)], [#fmt(v1.m1.turnover, 2)],
-    [B5 point DRO], [#fmt(v1.b5.sharpe, 3)], [#pct(v1.b5.mdd, 2)], [#pct(v1.b5.cvar, 2)], [#fmt(v1.b5.turnover, 2)],
-    [1/N], [#fmt(v1.b1.sharpe, 3)], [#pct(v1.b1.mdd, 2)], [#pct(v1.b1.cvar, 2)], [#fmt(v1.b1.turnover, 2)],
-    table.hline(stroke: 0.8pt),
-  ),
-  caption: [v1 reduced DRO, 2010–2024, 179 monthly rebalances from a monthly rolling refit, net of 10 bps. M1 uses a Ridge mean and bootstrap sigma; it is not the original LightGBM ensemble. The 14-fold B0 diagnostic in the text is a separate evaluation path with 158 months with predictions. B5 uses zero sigma; with zero sigma B5 and B3 (CVaR-only) are mathematically identical, so the DRO-vs-no-DRO leg is uninformative. The relevant comparison is M1 versus B5.]
-)
-
-B5 is a zero-sigma comparator; with zero sigma it is identical to B3 (CVaR-only), so the DRO-vs-no-DRO leg of H3 is uninformative. The test that matters is M1 versus B5.
-
-#figure(
-  image("figures/v1_cumulative.png", width: 100%),
-  caption: [Cumulative net excess return for the three headline strategies. This is the metric's input path, not an investable return. The M1 and B5 paths are close; 1/N lags. The point is the absence of separation between M1 and B5, not the level.]
-)
-
-*Verdict.* H1 fails: the tail improvement is #pct(v1_boot.rel_mdd_point, 1) relative (90% CI [#pct(v1_boot.rel_mdd_ci.at(0), 1), #pct(v1_boot.rel_mdd_ci.at(1), 1)]), and the CVaR difference interval includes zero. H2 passes its non-inferiority guardrail: the Sharpe difference is +0.018, 90% CI #ci(v1_boot.sharpe_ci.at(0), v1_boot.sharpe_ci.at(1), 3), inside the 0.20 margin. That is not evidence of improvement; it is evidence that the strategy was not materially worse. H3 fails: the uncertainty ablation is within noise. The one positive secondary result is that the DRO/CVaR optimizer beats 1/N on Sharpe and tail metrics; that is the optimizer, not the uncertainty layer.
-
-Strategy-level deflated Sharpe probabilities [15] are reported in `docs/13_final_report.md`; they test each strategy against zero after four trials, **not** M1 against B5. The incremental test is the paired bootstrap, and it fails.
+*What is pre-registered and what is not.* The portfolio tests H1 (tail improvement), H2 (Sharpe
+non-inferiority), and H3 (uncertainty ablation) were frozen before the v1 analysis and are unchanged. The
+decision-level audit, the ellipsoidal comparator, the block-bootstrap stress test, and the power calculation
+were designed after the v1 result was known. They are labelled post-hoc wherever they appear, and they
+explain the pre-registered result rather than replacing it.
 
 // ---------------------------------------------------------------------------
 // 4
 // ---------------------------------------------------------------------------
 
-= Attempt 2: conformalized quantiles (v2)
+= The penalty was active
 
-The second attempt changed the object of uncertainty from bootstrap dispersion to a distributional
-forecast. LightGBM [12] quantile regression predicts q05/q50/q95 of next-month excess return, three
-seeds are averaged, and split-conformal residual quantiles [13, 14] calibrate the interval on a
-12-month validation window. The mean is the calibrated q50; sigma is the interval half-width divided by 1.645. The
-comparator is non-degenerate: each asset's trailing 36-month realized volatility. A constant sigma was
-rejected before the holdout because a constant penalty is weight-invariant and collapses to CVaR-only.
-
-Calibration is necessary but not sufficient. Validation coverage was #pct(v2_gate.coverage_val, 1).
-Development test coverage was #pct(v2_gate.coverage_test, 1). Coverage is a marginal, average property:
-it says the interval contains the outcome at the stated rate across the validation sample, not that it
-is conditionally correct, stable across dates, or informative for ranking. A single coverage number
-therefore licenses one claim only: the interval is honest on average in that sample. The test figure is an
-out-of-sample check, not a second calibration target; the gap from validation to test is a
-transportability warning, not a success.
-
-The pre-holdout gate asked a different question: whether the conformal sigma beats a date-blocked
-permutation null in at least 80% of dates. It passed #pct(v2_gate.pass, 1). That is the number relevant
-to the decision, and it is why the holdout was not touched. A model can have roughly 90% coverage and
-still fail a date-level information gate; the coverage number alone would have overstated the signal.
+The first possible explanation of the null is that the ambiguity radius was too small to matter. It is not.
+Table @tab-active reports the activation and the decision divergence for the box geometry.
 
 #figure(
-  image("figures/gate_pass_rates.png", width: 88%),
-  caption: [Pre-holdout information gates. v2 and v3 both fail the frozen 80% rule. The gate is deliberately strict: it prevents a calibrated but unstable signal from consuming the last untouched holdout.]
-)
+  table(
+    columns: (auto, auto, auto, auto, auto),
+    align: (right, right, right, right, right),
+    inset: 5pt,
+    stroke: none,
+    table.hline(stroke: 0.8pt),
+    table.header([*$kappa$*], [*Activation $A$*], [*Penalty strength*], [*Divergence from $kappa=0$*], [*Ann. turnover*]),
+    table.hline(stroke: 0.4pt),
+    [0], [0.00], [0.00], [0.00], [#fmt(dec.turn0, 2)],
+    [1], [#fmt(dec.A1, 2)], [#fmt(dec.pen1, 2)], [#fmt(dec.div1, 3)], [#fmt(dec.turn1, 2)],
+    [5], [#fmt(dec.A5, 2)], [#fmt(dec.pen5, 2)], [#fmt(dec.div5, 3)], [#fmt(dec.turn5, 2)],
+    table.hline(stroke: 0.8pt),
+  ),
+  caption: [Box geometry, 2010–2024, 179 monthly rebalances, 13-feature Ridge, five date-block bootstrap draws. Activation is the cross-sectional penalty dispersion relative to the signal. Penalty strength is the realized penalty of the book in signal standard deviations. Divergence is the one-way share of the book that differs from the zero-radius decision.],
+) <tab-active>
+
+At $kappa = 1$ the penalty shifts the score by #fmt(dec.A1, 2) cross-sectional standard deviations and
+changes #pct(dec.div1, 1) of the book per month; at $kappa = 5$ it changes #pct(dec.div5, 1). The
+optimizer is a cap-active selector: roughly eighteen of the twenty-one held names sit at the 5% cap. A
+penalty of this size therefore reorders assets near the selection cut and swaps names in and out. The
+mechanism had room to work.
+
+That kills the simplest critique — "the robustification was a no-op" — and makes the null more interesting.
+The v1 experiment did not fail because nothing happened. It failed because what happened did not help.
 
 // ---------------------------------------------------------------------------
 // 5
 // ---------------------------------------------------------------------------
 
-= Attempt 3: conditional tail risk (v3)
+= The penalty had no direction
 
-The third attempt changed the object again. Instead of epistemic uncertainty or a return quantile, it
-forecast *next-month absolute excess return* with LightGBM [12] L1 regression and used the forecast as
-DRO sigma. This is a conditional tail-risk forecast, not epistemic uncertainty.
+The scale is symmetric. A high `sigma` says the forecast is imprecise, not that it is too high. If the
+penalty is to improve a ranking, the assets with the highest predicted returns must have the lowest
+uncertainty, so that the penalty corrects the ranking in the right direction (@eq-pair). That is an
+empirical question, and the answer on this data is no.
 
-The development result is negative: M1 Sharpe #fmt(v3.m1_sharpe, 3), max drawdown #pct(v3.m1_mdd, 2),
-CVaR95 #pct(v3.m1_cvar, 2), against trailing volatility at #fmt(v3.b5_sharpe, 3), #pct(v3.b5_mdd, 2),
-and #pct(v3.b5_cvar, 2). The conditional forecast also trades more. It loses on every headline metric.
+The mean cross-sectional alignment is #fmt(dec.align, 3) with a 90% block interval
+#ci(dec.align_lo, dec.align_hi, 3); the mean absolute alignment is #fmt(dec.align_abs, 2). The date-level
+correlation swings between roughly $-0.8$ and $+0.7$ and changes sign from month to month. There is no
+stable relation between the forecast and its scale for the penalty to exploit.
 
-The calibration is the interesting part. Mean sigma is #pct(v3_gate.mean_sigma, 2) against mean realized
-absolute return #pct(v3_gate.mean_realized, 2); the correlation is #fmt(v3_gate.corr, 2); the top-decile
-realized absolute return exceeds the bottom decile by #pct(v3_gate.decile_spread, 2). A model can be
-well calibrated and cross-sectionally informative on average and still fail a stability gate. It
-passed #pct(v3_gate.pass, 1) of date-level tests. The holdout was not touched.
+@eq-jensen predicts that the sign of the effect is set by that alignment. Table @tab-ic reports the
+decision-level test.
 
 #figure(
-  image("figures/v3_calibration.png", width: 88%),
-  caption: [v3 predicted tail-risk deciles against mean realized absolute excess return. The monotone spread is real; the per-date information is not stable enough for the frozen gate.]
-)
+  table(
+    columns: (auto, auto, auto, auto),
+    align: (right, right, right, right),
+    inset: 5pt,
+    stroke: none,
+    table.hline(stroke: 0.8pt),
+    table.header([*$kappa$*], [*Mean rank IC*], [*$Delta$IC vs $kappa=0$*], [*90% block CI*]),
+    table.hline(stroke: 0.4pt),
+    [0], [#fmt(dec.ic0, 4)], [—], [—],
+    [1], [#fmt(dec.ic1, 4)], [#fmt(dec.dic1, 4)], [#ci(dec.dic1_lo, dec.dic1_hi, 4)],
+    [2], [#fmt(dec.ic2, 4)], [#fmt(dec.dic2, 4)], [#ci(dec.dic2_lo, dec.dic2_hi, 4)],
+    [5], [#fmt(dec.ic5, 4)], [#fmt(dec.dic5, 4)], [#ci(dec.dic5_lo, dec.dic5_hi, 4)],
+    [10], [#fmt(dec.ic10, 4)], [#fmt(dec.dic10, 4)], [#ci(dec.dic10_lo, dec.dic10_hi, 4)],
+    table.hline(stroke: 0.8pt),
+  ),
+  caption: [Rank IC of the robust score $hat(mu) - kappa hat(sigma)$ against next-month realized return, 179 cross-sections. The paired differences are computed date by date and aggregated with a stationary block bootstrap (mean block 6). A positive $Delta$IC would mean the penalty improved the ranking.],
+) <tab-ic>
 
-// ---------------------------------------------------------------------------
-// 6
-// ---------------------------------------------------------------------------
+The result is a null, not a degradation. Every point estimate is small and positive, and every interval
+includes zero: the paired difference is #fmt(dec.dic1, 4) at $kappa = 1$ ($t = #fmt(dec.dic1_t, 2)$) and
+#fmt(dec.dic5, 4) at $kappa = 5$. That is what "no directional information" looks like when the effect is
+small relative to noise. The score is perturbed; the perturbation is orthogonal to the realized ordering.
 
-= Were the gates wrong in both directions?
+@eq-jensen also makes a signed prediction. Splitting the dates by the sign of the alignment, the paired
+$Delta$IC is #fmt(dec.split_neg, 4) on the #fmt(dec.split_dates_neg, 0) dates with negative alignment and
+#fmt(dec.split_pos, 4) on the #fmt(dec.split_dates_pos, 0) dates with positive alignment; the difference is
+#fmt(dec.split_diff, 4), and the Spearman correlation between $Delta$IC and the alignment is
+#fmt(dec.corr_dic_align, 2). The point estimate has the sign the proposition predicts and is far too small
+to be distinguished from zero. The data cannot confirm the signed channel; it can only rule out a large
+one.
 
-The v2/v3 stops were driven by a pre-holdout gate that required a signal to beat a date-blocked
-permutation null in at least 80% of dates. That rule controls false positives, but its power was never
-tested. We simulated panels with a known linear signal $y = beta x + epsilon$, 179 dates, and 50–150
-assets; $beta = 0.2$ is $R^2 approx 3.8$ percent, $beta = 0.5$ is $R^2 approx 20$ percent.
+The decision-relevant version of the test agrees. The top-$k$ spread of the selected set is
+#fmt(dec.tks0, 4) per month at $kappa = 0$ and #fmt(dec.tks1, 4) at $kappa = 1$. The penalty does not
+improve the set the optimizer actually holds.
 
-This is a **post-hoc methods audit**, not part of the original pre-registration. It explains the stops ex post; it does not retroactively promote v2/v3.
+== What the radius actually does
+
+If the penalty does not change the ranking, why do the tail metrics improve at large radii? Because the
+scale is a volatility proxy, and subtracting it tilts the book toward low-volatility assets. That is a
+well-known risk-reduction trade, and it is visible in the realized moments.
 
 #figure(
   table(
@@ -354,108 +484,146 @@ This is a **post-hoc methods audit**, not part of the original pre-registration.
     inset: 5pt,
     stroke: none,
     table.hline(stroke: 0.8pt),
-    table.header([*$beta$*], [*$R^2$*], [*MI pass rate*], [*80% MI power*], [*Pooled power*], [*Decile power*]),
+    table.header([*$kappa$*], [*Realized vol*], [*Mean net return*], [*Net Sharpe*], [*Max DD*], [*Turnover*]),
     table.hline(stroke: 0.4pt),
-    [0.0], [0%], [#pct(gate.mi_pass_00_72, 1)], [#pct(gate.mi_power_00_72, 0)], [#pct(gate.pooled_power_00_72, 0)], [#pct(gate.decile_power_00_72, 0)],
-    [0.2], [3.8%], [#pct(gate.mi_pass_02_72, 1)], [#pct(gate.mi_power_02_72, 0)], [#pct(gate.pooled_power_02_72, 0)], [#pct(gate.decile_power_02_72, 0)],
-    [0.5], [20%], [#pct(gate.mi_pass_05_72, 1)], [#pct(gate.mi_power_05_72, 0)], [#pct(gate.pooled_power_05_72, 0)], [#pct(gate.decile_power_05_72, 0)],
+    [0], [#pct(dec.vol0, 1)], [#pct(dec.ret0, 1)], [#fmt(dec.sharpe0, 3)], [#pct(dec.mdd0, 1)], [#fmt(dec.turn0, 2)],
+    [1], [—], [—], [#fmt(dec.sharpe1, 3)], [#pct(dec.mdd1, 1)], [#fmt(dec.turn1, 2)],
+    [5], [#pct(dec.vol5, 1)], [#pct(dec.ret5, 1)], [#fmt(dec.sharpe5, 3)], [#pct(dec.mdd5, 1)], [#fmt(dec.turn5, 2)],
+    [20], [#pct(dec.vol20, 1)], [#pct(dec.ret20, 1)], [#fmt(dec.sharpe20, 3)], [#pct(dec.mdd20, 1)], [#fmt(dec.turn20, 2)],
     table.hline(stroke: 0.8pt),
   ),
-  caption: [Gate power at 72 assets and 179 dates, linear signal, 2 seeds. The MI pass rate is the per-date pass rate; the other gate columns are power across the two seeds. The 80% gate has zero power in both seeds even at a 20% $R^2$ signal. The pooled gate detects that signal in every seed. The decile gate's per-date pass rate is #pct(gate.decile_pass_05_72, 1) at $beta = 0.5$, but its seed-level power is still zero at 72 assets.]
-)
+  caption: [What the box radius does to the book, 2010–2024. Realized volatility and mean net return are annualized from the monthly net series. The radius lowers volatility and return together, leaves the Sharpe flat, and pays for the drawdown reduction with turnover.],
+) <tab-tilt>
 
-At 72 assets, a 20% $R^2$ signal passes only #pct(gate.mi_pass_05_72, 1) of dates; the gate requires
-80%, so it never passes. At 150 assets the per-date pass rate rises to 64.8%, still below the threshold.
-The pooled gate detects that signal in 100% of seeds at every breadth. The failure is not false
-positives — the gate has 0% size under the null — it is **power**. The simulation is deliberately
-simple: linear signal, iid errors, two seeds. It establishes the direction of the power problem, not a
-universal calibration; a common-factor/autocorrelated size simulation is future work.
+Realized volatility falls from #pct(dec.vol0, 1) to #pct(dec.vol20, 1) and mean net return falls from
+#pct(dec.ret0, 1) to #pct(dec.ret20, 1). The Sharpe is flat. The drawdown improvement at $kappa = 20$ is
+#pct(dec.dmdd20, 1) with a 90% interval #ci(dec.dmdd20_lo, dec.dmdd20_hi, 1), and the annualized turnover is
+#fmt(dec.turn20, 1) times the zero-radius book. The penalty is a low-volatility tilt implemented through the
+forecast, not a mechanism that identifies better assets. A direct volatility tilt would very likely
+reproduce it; the paper does not test that comparator and states it as a limitation.
 
-The power result is about the **instrument**, not the signal. A gate that fails a 20% $R^2$ signal most
-of the time cannot support the inference that the signal is absent; it can support the decision to stop
-under an underpowered rule. That is why the v2/v3 stops are framed as decisions, not measurements, and
-why the block-aware/effect-size audit is the check on the survivors. The two-seed, linear/iid design
-bounds the direction of the problem; it does not calibrate the gate for factor structure. A
-dependent-data simulation with more seeds is the natural extension, and it would sharpen the
-interpretation rather than change the stop rule.
+// ---------------------------------------------------------------------------
+// 6
+// ---------------------------------------------------------------------------
 
-The actual development signals tell the same story. Under a pooled, date-blocked MI test, #gate.v1_passes
-of the #gate.v1_total features in the current build pass at BH q < 0.05; the v2 sigma passes at
-$p = #fmt(gate.v2_pooled_p, 3)$ and the v3 sigma at $p = #fmt(gate.v3_pooled_p, 3)$. The frozen v1 audit
-covered 13 features; the pooled re-evaluation includes the six derived features added later.
-But the pooled test is not a stability test. It can detect weak average dependence that is not stable
-date by date. It does **not** retroactively promote v1/v2/v3, and the holdout remains untouched.
+= The decision changed; the outcome did not
 
-The iid pooled gate is also too permissive. Under a block-permutation null that preserves 6-, 12-, and
-24-month blocks, only #gate.block_passes of #gate.block_total signals survive. The v2 sigma has a maximum
-block p-value of #fmt(gate.v2_block_max, 3); the v3 sigma #fmt(gate.v3_block_max, 3). Neither survives.
-The apparent pooled passes were largely time-series artifacts.
-
-The block null is the right correction for serial dependence, but it can overcorrect. The effect-size
-audit is the check, and it is reported next.
-
-Effect size closes the question. The three block-aware survivors have rank ICs whose 90% block-bootstrap
-intervals [17] include zero. The v2 and v3 sigma have strong ICs against future absolute return, but trailing
-36-month volatility is stronger still. The conditional uncertainty is redundant with the simple
-benchmark.
+If the penalty changes #pct(dec.div1, 1) of the book per month without changing the ordering, the portfolio
+result should be flat. It is. Table @tab-perf reports the pre-registered comparison.
 
 #figure(
   table(
-    columns: (1.2fr, auto, auto),
-    align: (left, right, right),
+    columns: (1.5fr, auto, auto, auto, auto),
+    align: (left, right, right, right, right),
     inset: 5pt,
     stroke: none,
-    [*Signal*], [*Mean rank IC*], [*90% block CI*],
-    [mom_6m], [#fmt(effect.mom_ic, 3)], [#ci(effect.mom_ci.at(0), effect.mom_ci.at(1), 3)],
-    [vol_12m], [#fmt(effect.vol_ic, 3)], [#ci(effect.vol_ci.at(0), effect.vol_ci.at(1), 3)],
-    [downside_vol_12m], [#fmt(effect.down_ic, 3)], [#ci(effect.down_ci.at(0), effect.down_ci.at(1), 3)],
-    [v2 sigma], [#fmt(effect.v2_ic, 3)], [#ci(effect.v2_ci.at(0), effect.v2_ci.at(1), 3)],
-    [v3 sigma], [#fmt(effect.v3_ic, 3)], [#ci(effect.v3_ci.at(0), effect.v3_ci.at(1), 3)],
-    [trailing 36m vol], [#fmt(effect.trail_ic, 3)], [#ci(effect.trail_ci.at(0), effect.trail_ci.at(1), 3)],
+    table.hline(stroke: 0.8pt),
+    table.header([*Strategy*], [*Net Sharpe*], [*Max DD*], [*CVaR95*], [*Turnover*]),
+    table.hline(stroke: 0.4pt),
+    [M1 uncertainty ($kappa=1$)], [#fmt(v1.m1.sharpe, 3)], [#pct(v1.m1.mdd, 2)], [#pct(v1.m1.cvar, 2)], [#fmt(v1.m1.turnover, 2)],
+    [B5 point estimate], [#fmt(v1.b5.sharpe, 3)], [#pct(v1.b5.mdd, 2)], [#pct(v1.b5.cvar, 2)], [#fmt(v1.b5.turnover, 2)],
+    [1/N], [#fmt(v1.b1.sharpe, 3)], [#pct(v1.b1.mdd, 2)], [#pct(v1.b1.cvar, 2)], [#fmt(v1.b1.turnover, 2)],
+    table.hline(stroke: 0.8pt),
   ),
-  caption: [Development rank IC with 90% block-bootstrap intervals. The three block-aware survivors have intervals that include zero. The conditional sigma is dominated by trailing volatility. No v4 is justified on this data.]
-)
+  caption: [Pre-registered v1 comparison, 2010–2024, 179 months, net of 10 bps. B5 uses zero sigma; with zero sigma it is mathematically identical to CVaR-only, so the DRO-versus-no-DRO leg is uninformative. The relevant comparison is M1 versus B5.],
+) <tab-perf>
 
-*The 80% gate is too strict; the iid pooled gate is too permissive; the survivors have no economic
-effect size.* A block-aware pooled gate with a minimum effect size is the defensible middle, and the
-effect-size audit says the same thing as the portfolio result: no v4 on this data. The v1 closure and v2/v3 stops
-remain evidence of instability, not proof that no signal exists, and the holdout stays untouched.
+The uncertainty layer changes the decision and not the outcome. The pre-registered tests say so directly:
+H1 fails (relative max-drawdown difference #pct(v1_boot.rel_mdd_point, 1), 90% CI
+#ci(v1_boot.rel_mdd_ci.at(0), v1_boot.rel_mdd_ci.at(1), 1)); H3 fails (the ablation is within noise); H2
+passes its 0.20 non-inferiority margin (Sharpe difference #fmt(v1_boot.sharpe_diff, 3), 90% CI
+#ci(v1_boot.sharpe_ci.at(0), v1_boot.sharpe_ci.at(1), 3)). Passing H2 is not evidence of improvement; it is
+evidence that the strategy was not materially worse.
+
+The one positive secondary result is that the DRO/CVaR optimizer beats 1/N on Sharpe and CVaR95. That is
+the optimizer, not the uncertainty layer, and the paper does not claim otherwise.
+
+== Stability is a different question
+
+A natural defence of the uncertainty layer is that it should at least make the decision *more stable*: if
+the scale is large, the optimizer should rely less on the forecast. The audit tests this directly by
+re-solving under each of the five bootstrap forecast draws and measuring the dispersion of the resulting
+books.
+
+The box penalty does not reliably reduce decision dispersion. At $kappa = 0$ the mean pairwise divergence
+across bootstrap draws is #fmt(dec.stab0, 3); at $kappa = 1$ it changes by #fmt(dec.dstab1, 3) with a 90%
+interval #ci(dec.dstab1_lo, dec.dstab1_hi, 3); at $kappa = 5$ by #fmt(dec.dstab5, 3) with an interval
+#ci(dec.dstab5_lo, dec.dstab5_hi, 3). The interval includes zero at $kappa = 1$ and touches it at
+$kappa = 5$. The penalty compresses or expands the score but does not shrink the noise in it, which is what
+@eq-jensen and Proposition 3 imply. Stability and shrinkage are different operations, and a scale penalty
+performs only the second.
+
+The ellipsoidal geometry behaves differently. Because it charges concentration, it pushes the book toward a
+smoother allocation, and a smoother allocation is less sensitive to which asset sits at the selection cut.
+Its decision-dispersion change is #fmt(dec.dstab_ell5, 3) at $kappa = 5$ (90% interval
+#ci(dec.dstab_ell5_lo, dec.dstab_ell5_hi, 3)) and #fmt(dec.dstab_ell20, 3) at $kappa = 20$ (interval
+#ci(dec.dstab_ell20_lo, dec.dstab_ell20_hi, 3)). Both exclude zero. Selected-set overlap with the
+zero-radius book rises from #fmt(dec.ovl_ell0, 2) to #fmt(dec.ovl_ell20, 2). At $kappa = 20$ the Sharpe
+difference is #fmt(dec.ell_sharpe_diff20, 3) with a 90% interval
+#ci(dec.ell_sharpe_diff20_lo, dec.ell_sharpe_diff20_hi, 3), so the stability gain is not distinguishable
+from free.
+
+This is the most useful constructive result in the paper: if the goal is decision reliability, the geometry
+of the ambiguity set matters more than its radius. A ranking penalty changes *which* assets are at the cut
+without reducing the noise at the cut; a concentration penalty changes the *shape* of the book, and the
+shape is what makes the decision sensitive to forecast noise. The ellipsoidal variant is reported as a
+diagnostic comparator, not as a strategy: it is not tuned, and its net Sharpe at $kappa = 5$
+(#fmt(dec.ell_sharpe5, 3)) is not offered as an improvement.
 
 #figure(
-  image("figures/gate_power.png", width: 100%),
-  caption: [Left: per-date pass rate versus signal strength at 72 assets. Right: gate power at $beta=0.2$ and $beta=0.5$. The 80% MI gate and the decile gate fail; the iid pooled gate succeeds. But the iid pooled gate is too permissive: on the actual data, a block-aware null cuts 20/21 apparent passes to 3/21.]
-)
+  image("figures/reliability_frontier.png", width: 100%),
+  caption: [Decision divergence and decision dispersion against penalty strength. Left: the one-way share of the book that differs from the zero-radius decision, as a function of the realized penalty of the book in signal standard deviations. At equal penalty strength the ellipsoid changes more of the book, because its penalty is second-order in weights while the box's is first-order. Right: change in mean pairwise dispersion across the five bootstrap forecasts, with 90% block intervals. The box penalty's interval includes zero; the ellipsoidal, concentration-based penalty's does not.],
+) <fig-reliability>
 
 // ---------------------------------------------------------------------------
 // 7
 // ---------------------------------------------------------------------------
 
-= Synthesis: why the answer is no on this data
+= The gate was mis-specified
 
-Three mechanisms explain the result.
+A negative result is only as good as the test that produced it. The v1 tail test required two things at
+once: a relative max-drawdown improvement of at least 20%, and a lower 90% confidence bound above 20%. The
+second is much stronger than the first.
 
-*The mean signal is weak.* Ridge B0 has no detectable linear OOS signal. The original 80% information
-audit finds no surviving feature; a pooled re-evaluation finds weak average dependence but not
-stability. If the conditional mean is not reliably predictable, the uncertainty layer has little to
-shrink. The binding constraint is the information in the feature set, not the optimizer.
+For a one-sided lower-bound test with standard error $s$, the effect a design finds with 80% power is
+$theta_"MDE" = theta_0 + (z_(0.95) + z_(0.80)) s$. With the observed sampling error, a true 20% improvement
+has roughly 5% power; the design would need a true effect near #pct(dec.mde_thr_block, 0). The observed
+effect is #pct(v1_boot.rel_mdd_point, 1). The test did not fail because the effect was absent; it failed
+because the rule asked for a larger effect than the design could resolve.
 
-*Uncertainty is easy to calibrate and hard to make informative.* The second and third attempts are both
-calibrated. The third has a
-clear decile spread. Neither passes a stability gate. Average calibration and cross-sectional spread are
-necessary but not sufficient; the signal must be stable date by date.
+Is the verdict an artifact of the resampling scheme? No. Table @tab-boot repeats the comparison under the
+published iid bootstrap and under stationary block bootstraps at 3, 6, 12, and 24 months.
 
-*Comparison design matters.* A constant sigma is a constant penalty in a long-only, sum-to-one box DRO;
-it does not change the optimizer. The second attempt's first comparator collapsed to CVaR-only for exactly this reason.
-The replacement — trailing realized volatility — is non-degenerate and is the right kind of benchmark:
-asset-specific, but not conditional on the model being tested.
+#figure(
+  table(
+    columns: (auto, auto, auto, auto, auto),
+    align: (right, right, right, right, right),
+    inset: 5pt,
+    stroke: none,
+    table.hline(stroke: 0.8pt),
+    table.header([*Scheme*], [*Relative MDD*], [*90% CI low*], [*90% CI high*], [*MDE for 20%*]),
+    table.hline(stroke: 0.4pt),
+    [iid], [#pct(dec.relmdd_iid, 1)], [#pct(dec.relmdd_low_iid, 1)], [#pct(dec.relmdd_high_iid, 1)], [#pct(dec.mde_thr_iid, 0)],
+    [block 3], [#pct(dec.relmdd_b3, 1)], [#pct(dec.relmdd_low_b3, 1)], [#pct(dec.relmdd_high_b3, 1)], [#pct(dec.mde_thr_b3, 0)],
+    [block 6], [#pct(dec.relmdd_b6, 1)], [#pct(dec.relmdd_low_b6, 1)], [#pct(dec.relmdd_high_b6, 1)], [#pct(dec.mde_thr_b6, 0)],
+    [block 12], [#pct(dec.relmdd_b12, 1)], [#pct(dec.relmdd_low_b12, 1)], [#pct(dec.relmdd_high_b12, 1)], [#pct(dec.mde_thr_b12, 0)],
+    [block 24], [#pct(dec.relmdd_b24, 1)], [#pct(dec.relmdd_low_b24, 1)], [#pct(dec.relmdd_high_b24, 1)], [#pct(dec.mde_thr_b24, 0)],
+    table.hline(stroke: 0.8pt),
+  ),
+  caption: [The pre-registered comparison under five resampling schemes. The block lengths are a declared sensitivity grid, not tuned values. Blocks longer than a tenth of the sample have few effective blocks and should be read as a lower bound on the interval, not a precise one.],
+) <tab-boot>
 
-The gates did their job ex post: they preserved the holdout, and the later block-aware/effect-size
-audit supports the stops. The original 80% gate was still underpowered; the stop decision was
-defensible, not infallible. A project that only reports the final holdout would have consumed the
-2025–2026 sample on a signal that failed its own pre-holdout test. Here the holdout is still available
-for a genuinely different model. Because no attempt reached it, the three-attempt sequence does not
-inflate the holdout's error rate; the multiplicity is confined to the development-period diagnostics,
-which are reported as exploratory and with block-aware intervals.
+The H1, H2, and H3 verdicts are identical under every scheme
+(#flag(dec.stable_h1), #flag(dec.stable_h2), #flag(dec.stable_h3)). The failure is not a resampling
+artifact; it is a specification problem. A rule that fuses an economic threshold with a statistical test
+turns "is the effect economically large?" and "is it precisely estimated?" into a single question, and at
+179 months that question has almost no power.
+
+The same shape appears in the two subsequent attempts. v2 and v3 changed the uncertainty object and were
+stopped before the holdout by an information gate that required a signal to beat a date-blocked permutation
+null in 80% of dates. A synthetic pilot found that the gate had no detectable power at a 20% $R^2$ signal at
+72 assets, while an iid pooled test did detect it [18]. The gate controlled size and ignored power. The
+stops were defensible decisions, not measurements, and the paper says so.
 
 // ---------------------------------------------------------------------------
 // 8
@@ -463,17 +631,26 @@ which are reported as exploratory and with block-aware intervals.
 
 = What would change the answer
 
-Not a new feature search on the same data. A credible positive result needs a new pre-registration with:
+Not a new feature search on the same data. Four conditions, in order of importance:
 
-+ a feature set that survives a pre-registered information audit;
-+ an uncertainty model with a *stable* pre-holdout signal, not just good average calibration;
-+ a non-degenerate comparator;
-+ a new or untouched holdout; and
-+ a decision rule fixed before the holdout is seen.
++ *A directional uncertainty signal.* The penalty must predict the *sign* of the forecast error, not only
+  its magnitude: high expected return should come with low uncertainty, or the penalty must be applied only
+  where that alignment is established. A symmetric interval, however well calibrated, is not enough.
++ *A geometry matched to the constraint set.* For a fully invested long-only book, a common shift of all
+  means is not hedgeable, so a box set that charges the common component is spending its budget on a
+  direction the decision cannot use. The ellipsoidal set charges concentration instead and is the better
+  match.
++ *A decision-level endpoint and a declared power.* The rank IC and top-$k$ spread of the robust score are
+  measurable on every rebalance and are far better powered than a portfolio-return comparison. A
+  pre-registration should state the endpoint, the minimum detectable effect, and the number of dates needed.
++ *Separated economic and statistical thresholds.* Report the point estimate against the economic threshold,
+  and the interval against zero. Do not require the interval to clear the economic threshold; that
+  conjunction is a different, much stricter test.
 
-The most plausible next object is not epistemic uncertainty about the mean. It is a different target:
-tail risk, volatility, or a longer horizon where the signal-to-noise ratio is less brutal. v3 is the
-first step in that direction, and it failed for a specific, diagnosable reason.
+The holdout remains untouched. A fourth attempt on this data is not justified: the effect-size audit finds
+that the surviving block-aware signals have intervals that include zero, and trailing volatility dominates
+the conditional scale. A future attempt needs new data or a genuinely different object, and it needs a
+pre-registration with the four conditions above.
 
 // ---------------------------------------------------------------------------
 // 9
@@ -482,21 +659,28 @@ first step in that direction, and it failed for a specific, diagnosable reason.
 = Limitations
 
 - The universe is current-listed; closed funds are omitted. The results are not survivorship-free.
-- The ETF cross-section is narrower than a stock universe; power is limited.
-- The first attempt's reduced uncertainty-aware portfolio uses bootstrap Ridge sigma, not the original
-  LightGBM ensemble.
-- The point-estimate comparator uses zero sigma and is therefore identical to the CVaR-only comparator;
-  the DRO-versus-no-DRO comparison is uninformative.
-- The gate power study is a post-hoc, linear/iid, two-seed simulation; it motivates, but does not validate, a block-aware gate.
-- Deflated Sharpe is strategy-level; it does not test M1 against B5.
-- v2 and v3 never reached the holdout. Their negative results are development-period results.
-- The v2/v3 holdout is only 20 months and cannot reliably detect a 20% relative MDD improvement.
-- The conditional tail forecast is aleatoric, not epistemic; it is labelled as such.
-- The linear-cost model is not a market-impact model. There is no live deployment.
-- The feature-screening rule is ambiguous in the protocol prose. The implementation kept a feature only if it beat the null in at least 80% of windows; the looser reading — dropping only features that fail in at least 80% of windows — would have kept 12 of 13. The strict rule was applied, and the conclusion rests on the pooled and block-aware audits in §6, not on the screen alone.
-- The published v1 numbers were generated at commit `d5dca68`, when the feature builder produced 13 features. The current builder produces 19; the six derived features were added after the v1 audit and are excluded from the v1 result. Exact v1 reproduction uses `d5dca68`.
-- The v2 and v3 analysis plans and their stop decisions were committed together on 2026-11-02, after the development results were computed. The record documents the rule and the outcome together; it is not a prospectively registered plan. The v1 protocol was frozen at 14:55 on 2026-11-02, before its analysis.
-- The paired bootstrap resamples months independently. Max drawdown is path-dependent, so its interval is not an exact sampling interval under serial dependence; a block bootstrap is the natural correction and is not reported here. H1's failure does not depend on this, because the point estimate is 0.43% against a 20% target. H3's "within noise" should be read as "not separated by this test".
+- The ETF cross-section is narrower than a stock universe, and 179 monthly observations are few for a
+  path-dependent tail metric.
+- The v1 uncertainty proxy is a five-draw bootstrap standard deviation of a Ridge mean. That is a noisy
+  estimate of the sampling dispersion: with four degrees of freedom its relative error is large, and the
+  same five seeds are reused at every date, so its sampling error is partly systematic. A larger bootstrap,
+  or an analytic sandwich covariance, would estimate the same object more precisely. The audit measures the
+  decision dispersion this proxy induces; it does not claim the proxy is optimal.
+- The ellipsoidal variant uses a diagonal error covariance. A full covariance would be more expressive and
+  much harder to estimate from 60 monthly observations. The diagonal choice is stated, not defended as
+  optimal.
+- Proposition 3 is local: the CVaR marginal depends on the book, so the decision is piecewise-linear rather
+  than globally linear.
+- The decision-level audit, the ellipsoidal comparator, the block bootstrap, and the power calculation are
+  post-hoc. They explain the pre-registered result; they do not replace it.
+- The block-bootstrap grid includes block lengths that are long relative to the sample. Those intervals are
+  reported for transparency, not as precise estimates.
+- Deflated Sharpe probabilities [15] are strategy-level and do not test M1 against B5.
+- The linear cost model is not a market-impact model. There is no live deployment.
+- The v2/v3 analysis plans and their stop decisions were committed together after the development results
+  were computed. That record documents the rule and the outcome together; it is not a prospectively
+  registered plan.
+- The paper is not peer-reviewed.
 
 // ---------------------------------------------------------------------------
 // 10
@@ -510,21 +694,20 @@ gitignored. The main commands are:
 ```bash
 python scripts/build_snapshot.py --force
 python scripts/check_data.py
-python scripts/run_baseline.py
-python scripts/run_information_audit.py
-python scripts/run_dro_experiment.py
-python scripts/analyze_dro_experiment.py
-python scripts/run_v2_experiment.py --period dev
-python scripts/run_v2_uncertainty_audit.py
-python scripts/run_v3_experiment.py --period dev
-python scripts/run_v3_sigma_audit.py
-python scripts/build_paper.py
+python scripts/run_baseline.py --raw data/raw --feature-set v1 --report-end 2024-12-31
+python scripts/run_information_audit.py --raw data/raw --feature-set v1 --out results/tables
+python scripts/run_dro_experiment.py --raw data/raw_v2 --start 2010-01-01 --end 2024-11-30 --feature-set v1 --suffix _v1clean
+python scripts/analyze_dro_experiment.py --suffix _v1clean --raw data/raw_v2
+python scripts/run_decision_reliability_audit.py --raw data/raw_v2 --suffix _v1
+python scripts/run_inference_stress.py --suffix _v1clean --raw data/raw_v2
+EPISTEMIC_DRO_DATA=paper/published-results-clean python scripts/build_paper.py
 pytest -q
 ruff check .
 ```
 
-The v2/v3 holdout commands are deliberately omitted: the frozen gates did not pass, so the holdout
-must not be run retrospectively.
+The v2/v3 holdout commands are deliberately omitted. The frozen gates did not pass, so the holdout must not
+be run retrospectively. The paper's numbers are built from the staged `paper/published-results-clean/`
+directory. The previous edition is archived at `paper/archive/v1_holdout_untouched.typ`.
 
 // ---------------------------------------------------------------------------
 // 11
@@ -590,6 +773,9 @@ must not be run retrospectively.
 + Politis, D. N., & Romano, J. P. (1994). The stationary bootstrap. *Journal of the
   American Statistical Association*, 89(428), 1303–1313.
 
++ Goldfarb, D., & Iyengar, G. (2003). Robust portfolio selection problems. *Mathematics of
+  Operations Research*, 28(1), 1–38.
+
 #pagebreak()
 #heading(numbering: none)[Appendix A. Claim ledger]
 <app-claims>
@@ -597,72 +783,83 @@ must not be run retrospectively.
 #set par(justify: false, leading: 0.55em)
 #set text(size: 9pt)
 
-The table states the strongest reading the evidence supports, not the most favourable one.
-It is meant to be read before the abstract. `Measured` means computed on this sample and
-internally verified; `Pre-registered` means the rule was fixed before the result;
-`Decision` means a stop or a choice, not a measurement; `Post-hoc` means computed after the
-result was seen; `Not claimed` means outside the paper's scope.
+The table states the strongest reading the evidence supports, not the most favourable one. It is meant to
+be read before the abstract. `Measured` means computed on this sample and internally verified; `Pre-registered`
+means the rule was fixed before the result; `Post-hoc` means computed after the result was seen; `Decision`
+means a stop or a choice, not a measurement; `Not claimed` means outside the paper's scope.
 
 #figure(
   block[
     #set text(size: 8.4pt)
     #table(
-      columns: (1.25fr, 0.85fr, 2.55fr),
+      columns: (1.3fr, 0.9fr, 2.5fr),
       align: (left, left, left),
       inset: (x: 4pt, y: 4pt),
       stroke: none,
       table.hline(stroke: 0.8pt),
       table.header([*Claim*], [*Status*], [*Evidence; what would change it*]),
       table.hline(stroke: 0.4pt),
-      [The v1 mean forecast has no detectable out-of-sample linear signal on this data.],
-        [Measured, development],
-        [Pooled $R^2$ #fmt(b0.r2, 3); mean rank IC #fmt(b0.ic, 3), $t = #fmt(b0.t, 2)$;
-         shuffled-target IC #fmt(-0.004, 3), $t = #fmt(-0.48, 2)$; 13 frozen features,
-         259 cross-sections. #linebreak()
-         *Changes if:* a different feature set or model class. The holdout was not used.],
-      [The v1 uncertainty layer does not improve the tail/return trade-off.],
-        [Pre-registered test, development],
+      [The v1 uncertainty penalty does not improve the tail/return trade-off.],
+        [Pre-registered test; corrected development run],
         [H1 fails: relative MDD #pct(v1_boot.rel_mdd_point, 1), 90% CI
-         [#pct(v1_boot.rel_mdd_ci.at(0), 1), #pct(v1_boot.rel_mdd_ci.at(1), 1)]; H3
-         fails; H2 passes its 0.20 non-inferiority guardrail: Sharpe difference
-         #fmt(v1_boot.sharpe_diff, 3) #ci(v1_boot.sharpe_ci.at(0), v1_boot.sharpe_ci.at(1), 3). #linebreak()
-         *Changes if:* a larger sample or a different sigma. `B5` is a zero-sigma
-         comparator, so the DRO-vs-no-DRO leg is uninformative.],
-      [v2 and v3 are calibrated but not stable enough for the frozen gate.],
-        [Decision, development; plan and stop committed together],
-        [v2 coverage #pct(v2_gate.coverage_val, 1) / #pct(v2_gate.coverage_test, 1), gate
-         #pct(v2_gate.pass, 1); v3 sigma #pct(v3_gate.mean_sigma, 2) vs realized
-         #pct(v3_gate.mean_realized, 2), gate #pct(v3_gate.pass, 1). #linebreak()
-         *Changes if:* a stable signal under a block-aware gate. Both are
-         development-period results.],
-      [The 80% date-level gate has low power; the iid pooled gate is too permissive.],
-        [Post-hoc simulation],
-        [0 of 2 seeds at a 20% $R^2$ signal; pooled gate detects it in both; block null cuts
-         #gate.iid_passes/#gate.block_total apparent passes to
-         #gate.block_passes/#gate.block_total. #linebreak()
-         *Changes if:* a factor/autocorrelated simulation with more seeds; the study is
-         linear, iid and two-seed.],
-      [Trailing volatility dominates the conditional uncertainty signal.],
-        [Post-hoc effect-size audit],
-        [Trailing 36m IC #fmt(effect.trail_ic, 3) vs v2 #fmt(effect.v2_ic, 3) and v3
-         #fmt(effect.v3_ic, 3); the three block-aware survivors' 90% intervals include
-         zero. #linebreak()
-         *Changes if:* a different target or horizon. The audit is development-only.],
+         #ci(v1_boot.rel_mdd_ci.at(0), v1_boot.rel_mdd_ci.at(1), 1); H3 fails; H2 passes its 0.20
+         non-inferiority guardrail. #linebreak()
+         *Changes if:* a different uncertainty object, or a larger sample.],
+      [The penalty was active; the null is not a no-op artifact.],
+        [Post-hoc measurement],
+        [Activation #fmt(dec.A1, 2), decision divergence #pct(dec.div1, 1) per month, and
+         #pct(dec.div5, 1) at $kappa = 5$. #linebreak()
+         *Changes if:* a different scale estimator or a larger cross-section.],
+      [The penalty had no directional information, and the decision-relevant ranking does not improve with the radius.],
+        [Post-hoc; mechanism test],
+        [Mean alignment #fmt(dec.align, 3); IC #fmt(dec.ic0, 4) at $kappa=0$ and #fmt(dec.ic5, 4) at
+         $kappa=5$; the paired difference at $kappa=1$ is #fmt(dec.dic1, 4) with a 90% interval that
+         includes zero. The signed split is #fmt(dec.split_neg, 4) vs #fmt(dec.split_pos, 4); the
+         proposition's sign is present and not detectable. #linebreak()
+         *Changes if:* a signal with signed-error information, or an alignment test on a different
+         universe.],
+      [What the radius does is tilt the book toward low volatility.],
+        [Post-hoc measurement; interpretation],
+        [Realized volatility #pct(dec.vol0, 1) to #pct(dec.vol20, 1); mean net return
+         #pct(dec.ret0, 1) to #pct(dec.ret20, 1); Sharpe flat; drawdown change
+         #pct(dec.dmdd20, 1) #ci(dec.dmdd20_lo, dec.dmdd20_hi, 1). #linebreak()
+         *Changes if:* a direct volatility tilt reproduces it, which would make the uncertainty layer
+         redundant rather than informative. That comparator is not run here.],
+      [A symmetric scale penalty does not reliably reduce decision noise.],
+        [Post-hoc; theory plus measurement],
+        [Proposition 2 and the dispersion change: #fmt(dec.dstab1, 3) #ci(dec.dstab1_lo, dec.dstab1_hi, 3)
+         at $kappa=1$ and #fmt(dec.dstab5, 3) #ci(dec.dstab5_lo, dec.dstab5_hi, 3) at $kappa=5$. #linebreak()
+         *Changes if:* the scale is correlated with the signed error, which would break the symmetry
+         assumption.],
+      [A concentration penalty stabilizes the decision; a ranking penalty does not.],
+        [Post-hoc diagnostic; not a strategy claim],
+        [Ellipsoidal dispersion change #fmt(dec.dstab_ell5, 3) #ci(dec.dstab_ell5_lo, dec.dstab_ell5_hi, 3)
+         at $kappa=5$ and #fmt(dec.dstab_ell20, 3) #ci(dec.dstab_ell20_lo, dec.dstab_ell20_hi, 3) at
+         $kappa=20$; both exclude zero. Its net Sharpe is not claimed as an improvement. #linebreak()
+         *Changes if:* a different error covariance, or a different cap.],
+      [The pre-registered tail rule had almost no power at its own threshold.],
+        [Post-hoc power calculation],
+        [MDE for a 20% improvement #pct(dec.mde_thr_block, 0) at 179 months; the observed effect is
+         #pct(v1_boot.rel_mdd_point, 1). #linebreak()
+         *Changes if:* a longer sample, or a separated economic/statistical rule.],
+      [The verdict is not an artifact of iid resampling.],
+        [Post-hoc robustness],
+        [H1, H2, and H3 verdicts identical under iid and block bootstraps at 3/6/12/24 months. #linebreak()
+         *Changes if:* a block length that changes a verdict; none does here.],
+      [v2 and v3 were stopped by an information gate with no detectable power.],
+        [Development diagnostic; post-hoc simulation],
+        [0 of 2 seeds at a 20% $R^2$ signal; v2 pass rate #pct(v2_gate.pass, 1), v3
+         #pct(v3_gate.pass, 1). #linebreak()
+         *Changes if:* a factor/autocorrelated simulation with more seeds.],
       [The 2025–2026 holdout is untouched.],
         [Design fact, auditable],
-        [No holdout command was run; no holdout result exists; the verifier checks the
-         published aggregates. #linebreak()
-         *Changes if:* any holdout run. The claim is about this repository, not about the
-         world.],
-      [No v4 is justified on this data.],
-        [Decision, not measurement],
-        [The pre-holdout gate and the effect-size audit; the best survivor is dominated by
-         trailing volatility. #linebreak()
-         *Changes if:* new data or a new pre-registration with a stable signal.],
-      [Epistemic uncertainty is uninformative in general.],
+        [No holdout command was run; no holdout result exists; the verifier checks the published
+         aggregates. #linebreak()
+         *Changes if:* any holdout run.],
+      [Robust optimization is useless for portfolios.],
         [Not claimed],
-        [One universe, one period, three attempts. #linebreak()
-         *Changes if:* a different universe or horizon with a stable signal.],
+        [One universe, one period, one class of ambiguity set. #linebreak()
+         *Changes if:* a directional signal and a matched geometry, tested on new data.],
       table.hline(stroke: 0.8pt),
     ),
   ],

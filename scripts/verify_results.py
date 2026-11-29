@@ -5,25 +5,31 @@ Run from the repository root:
     python scripts/verify_results.py
 
 The script is deliberately independent of the local ``results/tables/`` run.
-It reads the committed aggregate files in ``paper/published-results/``.
+It reads the staged corrected aggregates in ``paper/published-results-clean/``,
+falling back to the pre-correction record in ``paper/published-results/``.
 """
 
 from __future__ import annotations
 
 import csv
 import json
+import os
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLISHED = ROOT / "paper" / "published-results"
+CLEAN = ROOT / "paper" / "published-results-clean"
+_DATA_DIR = CLEAN if CLEAN.exists() else PUBLISHED
+if os.environ.get("EPISTEMIC_DRO_DATA"):
+    _DATA_DIR = Path(os.environ["EPISTEMIC_DRO_DATA"])
 PAPER = ROOT / "paper"
 TOL = 1e-9
 
 
 def _load(name: str) -> dict:
-    return json.loads((PUBLISHED / name).read_text(encoding="utf-8"))
+    return json.loads((_DATA_DIR / name).read_text(encoding="utf-8"))
 
 
 def _close(a: float, b: float, tol: float = TOL) -> bool:
@@ -134,8 +140,65 @@ def main() -> int:
         effect["summary"]["v3_trailing_vol_mean_ic"] > effect["summary"]["v3_sigma_mean_ic"],
     )
 
+    decision = _load("decision_reliability_audit.json")
+    box = decision["summary"]["box"]
+    ellipsoid = decision["summary"]["ellipsoid"]
+    check("decision audit covers both geometries", bool(box) and bool(ellipsoid))
+    check(
+        "v1 box radius is active",
+        box["1"]["activation"]["mean"] > 0.20,
+        str(box["1"]["activation"]["mean"]),
+    )
+    check(
+        "v1 box radius changes the book",
+        box["1"]["divergence_from_zero"]["mean"] > 0.02,
+        str(box["1"]["divergence_from_zero"]["mean"]),
+    )
+    paired_ic = decision["paired_ic"]["box"]["5"]
+    check(
+        "penalty does not improve the ranking beyond noise",
+        paired_ic["low"] <= 0.0 <= paired_ic["high"],
+        str(paired_ic),
+    )
+    check(
+        "uncertainty is not systematically aligned with the signal",
+        abs(box["0"]["alignment"]["mean"]) < 0.10,
+        str(box["0"]["alignment"]["mean"]),
+    )
+    check(
+        "box does not reduce decision dispersion",
+        box["1"]["stability_divergence"]["mean"] >= 0.95 * box["0"]["stability_divergence"]["mean"],
+        f"{box['1']['stability_divergence']['mean']} vs {box['0']['stability_divergence']['mean']}",
+    )
+    check(
+        "ellipsoid reduces decision dispersion",
+        ellipsoid["20"]["stability_divergence"]["mean"]
+        < ellipsoid["0"]["stability_divergence"]["mean"],
+        "20: "
+        f"{ellipsoid['20']['stability_divergence']['mean']} vs "
+        f"0: {ellipsoid['0']['stability_divergence']['mean']}",
+    )
+    check(
+        "decision audit reproduces the frozen box strategy",
+        abs(box["1"]["net_sharpe"] - summary["M1_reduced"]["net_sharpe"]) < 0.05,
+        f"{box['1']['net_sharpe']} vs {summary['M1_reduced']['net_sharpe']}",
+    )
+
+    stress = _load("inference_stress_v1clean.json")
+    check(
+        "verdicts are stable across bootstrap schemes",
+        all(bool(value) for value in stress["stable_across_schemes"].values()),
+        str(stress["stable_across_schemes"]),
+    )
+    check(
+        "the 20% threshold is above the design's MDE",
+        stress["minimum_detectable_effect"]["block_6"]["mde_relative_mdd_for_20pct_threshold"]
+        > 0.20,
+        str(stress["minimum_detectable_effect"]["block_6"]["mde_relative_mdd_for_20pct_threshold"]),
+    )
+
     for pattern in ("*holdout*", "*v2_holdout*", "*v3_holdout*"):
-        for directory in (ROOT / "results" / "tables", PUBLISHED):
+        for directory in (ROOT / "results" / "tables", PUBLISHED, _DATA_DIR):
             matches = list(directory.glob(pattern)) if directory.exists() else []
             check(f"no holdout result {directory.name}/{pattern}", not matches, str(matches))
 
@@ -201,6 +264,25 @@ def main() -> int:
         check(
             f"paper v3 {label} matches audit",
             _close(value, v3_gate["calibration"][key]),
+        )
+
+    dec_activation = re.search(r"  A1: ([-\d.]+)", numbers)
+    check("paper dec block present", dec_activation is not None)
+    if dec_activation is not None:
+        check(
+            "paper activation matches audit",
+            _close(float(dec_activation.group(1)), box["1"]["activation"]["mean"]),
+            dec_activation.group(1),
+        )
+    dec_stability = re.search(r"  ell_stab20: ([-\d.]+)", numbers)
+    if dec_stability is not None:
+        check(
+            "paper ellipsoid stability matches audit",
+            _close(
+                float(dec_stability.group(1)),
+                ellipsoid["20"]["stability_divergence"]["mean"],
+            ),
+            dec_stability.group(1),
         )
 
     failures = [item for item in checks if not item[1]]

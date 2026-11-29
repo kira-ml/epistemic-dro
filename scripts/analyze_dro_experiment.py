@@ -64,8 +64,7 @@ def _bootstrap_diff(
         # CVaR than baseline B. The sign matters: an earlier version subtracted
         # A from B, so a genuine improvement was reported as negative.
         relative_mdd[repeat] = (
-            (metrics_a["max_drawdown"] - metrics_b["max_drawdown"])
-            / abs(metrics_b["max_drawdown"])
+            (metrics_a["max_drawdown"] - metrics_b["max_drawdown"]) / abs(metrics_b["max_drawdown"])
             if metrics_b["max_drawdown"] != 0.0
             else float("nan")
         )
@@ -92,12 +91,16 @@ def _bootstrap_diff(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Paired bootstrap analysis.")
     parser.add_argument("--suffix", default="", help="Input/output suffix, e.g. _5bp.")
+    parser.add_argument(
+        "--raw",
+        type=Path,
+        default=ROOT / "data" / "raw",
+        help="Snapshot directory for the risk-free series (must match the run).",
+    )
     args = parser.parse_args()
 
-    results = pd.read_csv(
-        ROOT / "results" / "tables" / f"dro_experiment_returns{args.suffix}.csv"
-    )
-    risk_free = pd.read_parquet(ROOT / "data" / "raw" / "risk_free.parquet")
+    results = pd.read_csv(ROOT / "results" / "tables" / f"dro_experiment_returns{args.suffix}.csv")
+    risk_free = pd.read_parquet(args.raw / "risk_free.parquet")
     risk_free = risk_free.set_index("date")["rf"].sort_index()
     pivot = results.pivot(index="date", columns="strategy", values="net_return").sort_index()
     frames = pivot.dropna()
@@ -135,8 +138,7 @@ def main() -> None:
             "passes_cvar_excludes_zero": h1["cvar_diff_ci90"][0] > 0.0,
             "verdict": (
                 "PASS"
-                if h1["relative_mdd_ci90"][0] >= 0.20
-                and h1["cvar_diff_ci90"][0] > 0.0
+                if h1["relative_mdd_ci90"][0] >= 0.20 and h1["cvar_diff_ci90"][0] > 0.0
                 else "FAIL"
             ),
         },
@@ -145,11 +147,7 @@ def main() -> None:
             "sharpe_diff": point["M1_reduced"]["net_sharpe"] - point[best_baseline]["net_sharpe"],
             "sharpe_diff_ci90": h2_comparison["sharpe_diff_ci90"],
             "margin": -0.20,
-            "verdict": (
-                "PASS"
-                if h2_comparison["sharpe_diff_ci90"][0] >= -0.20
-                else "FAIL"
-            ),
+            "verdict": ("PASS" if h2_comparison["sharpe_diff_ci90"][0] >= -0.20 else "FAIL"),
         },
         "H3_uncertainty_ablation": {
             "mdd_diff_ci90": h3["mdd_diff_ci90"],
@@ -157,10 +155,7 @@ def main() -> None:
             "passes_mdd_separation": h3["mdd_diff_ci90"][0] > 0.0,
             "passes_cvar_separation": h3["cvar_diff_ci90"][0] > 0.0,
             "verdict": (
-                "PASS"
-                if h3["mdd_diff_ci90"][0] > 0.0
-                and h3["cvar_diff_ci90"][0] > 0.0
-                else "FAIL"
+                "PASS" if h3["mdd_diff_ci90"][0] > 0.0 and h3["cvar_diff_ci90"][0] > 0.0 else "FAIL"
             ),
         },
     }

@@ -23,6 +23,7 @@ from epistemic_dro.baselines import fit_ridge_baseline
 from epistemic_dro.data import load_panel
 from epistemic_dro.evaluation import metric_basket
 from epistemic_dro.features import FeatureSpec, build_features, build_targets
+from epistemic_dro.metrics import drift_weights
 from epistemic_dro.optimization import DROSolution, solve_box_dro_cvar
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -107,6 +108,14 @@ def _run_strategy(
 def main() -> None:
     parser = argparse.ArgumentParser(description="v3 conditional tail-risk experiment.")
     parser.add_argument("--period", choices=("dev", "holdout"), required=True)
+    parser.add_argument(
+        "--suffix",
+        default=None,
+        help=(
+            "Output suffix; defaults to _<period>. Use a distinct suffix to avoid "
+            "overwriting frozen tables."
+        ),
+    )
     parser.add_argument("--raw", type=Path, default=ROOT / "data" / "raw_v2")
     parser.add_argument("--out", type=Path, default=ROOT / "results" / "tables")
     parser.add_argument("--cost-bps", type=float, default=10.0)
@@ -124,9 +133,7 @@ def main() -> None:
     data["abs_target"] = data[target_column].abs()
     feature_columns = list(features.columns)
 
-    returns_pivot = (
-        panel.returns.pivot(index="date", columns="ticker", values="ret").sort_index()
-    )
+    returns_pivot = panel.returns.pivot(index="date", columns="ticker", values="ret").sort_index()
     rf = panel.risk_free.set_index("date")["rf"].sort_index()
     all_dates = sorted(data.index.get_level_values("date").unique())
     date_position = {date: index for index, date in enumerate(all_dates)}
@@ -145,8 +152,8 @@ def main() -> None:
         position = date_position[date]
         if position < 73:
             continue
-        train_dates = all_dates[position - 73:position - 13]
-        validation_dates = all_dates[position - 12:position]
+        train_dates = all_dates[position - 73 : position - 13]
+        validation_dates = all_dates[position - 12 : position]
         if len(train_dates) != 60 or len(validation_dates) != 12:
             continue
         train = data[data.index.get_level_values("date").isin(train_dates)]
@@ -174,9 +181,7 @@ def main() -> None:
 
         assets = list(test_features.index)
         sigma = pd.Series(np.maximum(scale * test_pred, 1e-6), index=assets)
-        ridge = fit_ridge_baseline(
-            train[feature_columns], train[target_column], alpha=1.0
-        )
+        ridge = fit_ridge_baseline(train[feature_columns], train[target_column], alpha=1.0)
         mu = ridge.predict(test_features[feature_columns])
 
         scenario_window = returns_pivot.loc[:date].tail(60)
@@ -202,9 +207,7 @@ def main() -> None:
             print(f"skip {date.date()}: missing forecast")
             continue
 
-        realized_abs = (
-            data.loc[date]["abs_target"].reindex(assets).to_numpy(dtype=float)
-        )
+        realized_abs = data.loc[date]["abs_target"].reindex(assets).to_numpy(dtype=float)
         sigma_rows.extend(
             {
                 "date": date,
@@ -216,6 +219,17 @@ def main() -> None:
             }
             for index, ticker in enumerate(assets)
         )
+
+        # Drift the previous target through the month that just ended before
+        # comparing it with the new target (2026-11-27 audit, finding E-03).
+        drifted_previous = {}
+        for name in STRATEGIES:
+            if previous[name] is None:
+                drifted_previous[name] = None
+            else:
+                prior = previous[name].reindex(assets).fillna(0.0)
+                month_return = returns_pivot.loc[date].reindex(assets)
+                drifted_previous[name] = drift_weights(prior, month_return)
 
         for name in STRATEGIES:
             if name == "M1_v3":
@@ -229,8 +243,13 @@ def main() -> None:
                 strategy_sigma = pd.Series(1e-6, index=assets)
 
             weights, turnover, cost = _run_strategy(
-                name, mu, strategy_sigma, scenarios, previous[name],
-                kappa=kappa, cost_bps=args.cost_bps,
+                name,
+                mu,
+                strategy_sigma,
+                scenarios,
+                drifted_previous[name],
+                kappa=kappa,
+                cost_bps=args.cost_bps,
             )
             weights = weights.reindex(assets).fillna(0.0)
             weights = weights / weights.sum()
@@ -258,10 +277,7 @@ def main() -> None:
                 }
                 for ticker, weight in weights.items()
             )
-        print(
-            f"{date.date()}: {len(assets)} assets; "
-            f"sigma {sigma.mean():.5f}; scale {scale:.3f}"
-        )
+        print(f"{date.date()}: {len(assets)} assets; sigma {sigma.mean():.5f}; scale {scale:.3f}")
 
     if not rows:
         raise SystemExit("no portfolio rows produced")
@@ -293,12 +309,10 @@ def main() -> None:
         }
 
     args.out.mkdir(parents=True, exist_ok=True)
-    suffix = f"_{args.period}"
+    suffix = args.suffix if args.suffix is not None else f"_{args.period}"
     results.to_csv(args.out / f"v3_returns{suffix}.csv", index=False)
     weights_frame.to_parquet(args.out / f"v3_weights{suffix}.parquet", index=False)
-    pd.DataFrame(sigma_rows).to_parquet(
-        args.out / f"v3_sigma{suffix}.parquet", index=False
-    )
+    pd.DataFrame(sigma_rows).to_parquet(args.out / f"v3_sigma{suffix}.parquet", index=False)
     (args.out / f"v3_summary{suffix}.json").write_text(
         json.dumps(summary, indent=2) + "\n", encoding="utf-8"
     )

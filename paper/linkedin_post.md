@@ -2,94 +2,77 @@
 
 ## Version 0 — flagship (use this first)
 
-I build pre-registered research pipelines for ML-driven portfolio construction.
+My "robust" portfolio optimizer was working. That was the problem.
 
-This one ended with one completed negative result and two pre-holdout stops — and I’m publishing it because the process is the point.
+I built an uncertainty-aware DRO mean-CVaR portfolio: an ML forecast, a per-asset uncertainty scale, and a
+robust optimizer that was supposed to shrink the bets it was least sure about. The pre-registered test found
+no improvement. So I audited the decision itself.
 
-**v1 — epistemic uncertainty (reduced M1).** Ridge mean + bootstrap sigma. A Ridge baseline had no detectable out-of-sample linear signal (−0.019 pooled R²; mean rank IC 0.013, t = 0.56). The uncertainty-aware DRO did not separate from the zero-sigma comparator (B5). The tail-risk hypothesis failed; the non-inferiority test passed.
+**The penalty was active.** The ambiguity radius shifted the robust score by half a cross-sectional standard
+deviation of the signal and changed **5.7% of the book every month**. This was not a "the radius was too
+small" null.
 
-**v2 — conformal quantiles.** Calibration worked: 89.9% validation coverage, 85.9% test coverage. The uncertainty signal still passed only 65.4% of date-level information tests against an 80% gate. Stopped before the holdout.
+**It had no direction.** A scale says the forecast is imprecise, not that it is too high. Alignment between
+the forecast and its scale was **−0.042 [−0.099, +0.014]**. The paired change in decision-relevant rank IC
+was **+0.011 [−0.004, +0.026]**. The ranking did not improve.
 
-**v3 — conditional tail risk.** Calibration was excellent: mean sigma 4.29% vs realized 4.30%, with a 3.76 pp top-vs-bottom decile spread. The signal passed only 43.0% of date-level information tests. Stopped before the holdout.
+**What it actually did was tilt.** Realized volatility fell from 13.7% to 13.3%; mean net return fell from
+12.2% to 11.8%; the Sharpe stayed flat. The "robustification" was a low-volatility tilt wearing a robust
+label.
 
-**Then I tested the gate itself.** At 72 assets, the 80% date-level rule had **zero power** even at a 20% R² signal. An iid pooled test detected it in every seed — but a block-aware null cut 20/21 apparent passes to 3/21, and v2/v3 sigma did not survive. The 80% gate was too strict; the iid pooled test was too permissive. The stops were about **stability**, not proof that no signal exists.
+**The geometry matters more than the radius.** A box set charges each asset by its own scale, and for a
+fully invested long-only book a common shift of all forecasts cannot be hedged, so it drops out. An
+ellipsoidal set charges concentration instead. It cut decision dispersion across resampled forecasts from
+**0.116 to 0.079** at a radius where the Sharpe difference was not distinguishable from zero. Same data,
+same forecast, different geometry, different reliability.
 
-**Then effect size.** The three block-aware survivors had 90% IC intervals that included zero. Trailing volatility had a higher IC (0.279) than v2 sigma (0.247) or v3 sigma (0.204). The conditional uncertainty was redundant with the simple benchmark. No v4 on this data.
+**And the gate could not resolve its own threshold.** The pre-registered rule required the lower 90% bound
+of a 20% drawdown improvement. A true 20% effect had roughly **5% power**. The verdicts were identical under
+iid and block bootstraps, so this was a specification problem, not a resampling artifact.
 
-The result is not a Sharpe ratio. It is a pipeline that can tell the difference between a signal and noise — and a 2025–2026 holdout that is still untouched.
+The holdout is still untouched. One completed pre-registered result, two pre-holdout stops, zero holdout
+touches.
 
-Stack: purged walk-forward · Ridge baseline · LightGBM quantile regression · split conformal · cvxpy/CLARABEL · DRO/CVaR · CI + verifier.
+The lesson is not "robust optimization doesn't work." It is that a robustness claim needs two things the
+literature rarely reports: a **direction** (does the uncertainty predict the sign of the error?) and an
+**instrument with power** at the threshold you care about.
 
-Paper + code: https://github.com/kira-ml/epistemic-dro/releases/tag/v1.0.1
+Paper + code: https://github.com/kira-ml/epistemic-dro
 
-If you work on uncertainty quantification, DRO, or conformal prediction, I’d like to compare notes.
+If you work on uncertainty quantification, DRO, or conformal prediction, I'd like to compare notes.
 
-Not investment advice. No alpha claim. No live deployment. Working paper; current-listed ETF universe; not survivorship-free.
+Not investment advice. No alpha claim. No live deployment. Methods study; current-listed ETF universe; not
+survivorship-free. The decision-level audit is post-hoc and labelled as such.
 
-#QuantResearch #MachineLearning #PortfolioOptimization #ResearchIntegrity #PreRegistration
+#QuantResearch #MachineLearning #PortfolioOptimization #DecisionScience #ResearchIntegrity
 
-> **Do not post until:** the `v1.0.1` GitHub release resolves, CI is green, and the corrected paper asset matches the committed source.
-
----
-
-## Version A — carousel caption (previous draft)
-
-I tried to make uncertainty pay three times. The holdout is still untouched.
-
-**v1 — epistemic uncertainty.** A Ridge baseline had no detectable out-of-sample linear signal (−0.019 pooled R²; mean rank IC 0.013, t = 0.56). The uncertainty-aware DRO did not separate from the zero-sigma comparator (B5). H1 and H3 failed; H2 passed its non-inferiority guardrail.
-
-**v2 — conformal quantiles.** Calibration worked: 89.9% validation coverage, 85.9% test coverage. The uncertainty signal still passed only 65.4% of date-level information tests against an 80% gate. Stopped before the holdout.
-
-**v3 — conditional tail risk.** Calibration was excellent: mean sigma 4.29% vs realized 4.30%, with a 3.76 pp top-vs-bottom decile spread. The signal passed only 43.0% of date-level information tests. Stopped before the holdout.
-
-The lesson: **calibration is not information.** A model can look well calibrated, show a clean decile spread, and still fail a stability gate. The apparatus — frozen protocol, mandatory baseline, information gate, preserved holdout — is the result.
-
-Paper: [link in comments]
-Code: github.com/kira-ml/epistemic-dro
-
-Not investment advice. No alpha claim. No live deployment.
-
-#QuantResearch #MachineLearning #PortfolioOptimization #ResearchIntegrity #PreRegistration
+> **Do not post until:** the `v2.0.0` release resolves, CI is green, and the paper asset matches the
+> committed source.
 
 ---
 
-## Version B — short image-post caption
+## Version A — carousel caption
 
-Three pre-registered attempts. Zero holdout touches.
+My uncertainty-aware DRO portfolio was active and directionally uninformative.
 
-v1: epistemic uncertainty — H1/H3 failed, H2 non-inferiority passed.
-v2: conformal quantiles — calibrated, stopped before holdout (gate 65.4%).
-v3: conditional tail risk — calibrated, stopped before holdout (gate 43.0%).
+The radius changed 5.7% of the book each month — and left the decision-relevant ranking unchanged
+(ΔIC +0.011, 90% CI [−0.004, +0.026]). What it did was tilt toward low volatility: 13.7% → 13.3%, with
+return falling 12.2% → 11.8% and the Sharpe flat.
 
-Calibration is not information. Gates > narratives.
+Two things I would check before trusting any "robust" portfolio:
 
-Paper + code: github.com/kira-ml/epistemic-dro
-Working paper; current-listed ETF universe; not survivorship-free.
-Not investment advice.
+1. **Alignment.** Does the uncertainty predict the *sign* of the forecast error, or only its magnitude?
+2. **Power.** Can your design detect the effect your rule requires? Mine could not: the 20% tail rule had
+   ~5% power.
 
-#QuantResearch #MachineLearning #PortfolioOptimization
+An ellipsoidal concentration penalty cut decision dispersion from 0.116 to 0.079 with no detectable Sharpe
+cost. Geometry, not radius, is the lever.
 
----
-
-## Version C — discussion prompt (optional, use sparingly)
-
-The most useful result in my last project was a “no.”
-
-I ran three pre-registered attempts of uncertainty-aware DRO on 72 US ETFs. v1's feature audit found no survivor; v2 and v3 were stopped by their pre-holdout information gates. The 2025–2026 holdout was never touched.
-
-The part I keep thinking about: v2 and v3 were both *calibrated*. v3 had a clean 3.76 pp decile spread. That still was not enough to justify spending the holdout.
-
-For people who run research gates: what is the smallest pre-holdout test you trust? Coverage? MI stability? A paired interval? Something else?
-
-Paper + code in the comments. Not investment advice.
+Paper + code in the first comment. Holdout untouched. Not investment advice.
 
 ---
 
-## Notes
+## Version B — one-liner
 
-- Put the paper link in the first comment, not the post body, if reach matters.
-- Do not say “the model works” or “beats the market.” It does not.
-- Do not call v2/v3 “confirmatory.” They never reached the holdout.
-- Say “one completed result, two pre-holdout stops,” not “three negative results.”
-- Label the artifact: working paper; current-listed ETF universe; not survivorship-free.
-- If you post the card alone, use Version B. If you post the carousel, use Version A.
+A robust optimizer can change 5.7% of your book every month and still not change the quality of your
+decision. I measured the difference: alignment, activation, and power. Paper + code in the comments.

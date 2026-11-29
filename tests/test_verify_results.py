@@ -24,13 +24,16 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import verify_results as vr  # noqa: E402
 
 PUBLISHED = ROOT / "paper" / "published-results"
+CLEAN = ROOT / "paper" / "published-results-clean"
+SOURCE = CLEAN if (CLEAN / "final_report.json").exists() else PUBLISHED
 
 
 @pytest.fixture()
 def published_copy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """A writable copy of the published aggregates, with the verifier pointed at it."""
     copy = tmp_path / "published-results"
-    shutil.copytree(PUBLISHED, copy)
+    shutil.copytree(SOURCE, copy)
+    monkeypatch.setattr(vr, "_DATA_DIR", copy)
     monkeypatch.setattr(vr, "PUBLISHED", copy)
     return copy
 
@@ -61,6 +64,7 @@ def test_the_unmutated_copy_passes(published_copy: Path) -> None:
 # Verdicts: H1/H2/H3 in both the analysis and the final report
 # --------------------------------------------------------------------------- #
 
+
 @pytest.mark.parametrize(
     "path,replacement",
     [
@@ -80,9 +84,7 @@ def test_a_changed_v1_verdict_fails(
 
 
 @pytest.mark.parametrize("hypothesis", ["H1", "H2", "H3"])
-def test_a_changed_final_verdict_fails(
-    published_copy: Path, hypothesis: str
-) -> None:
+def test_a_changed_final_verdict_fails(published_copy: Path, hypothesis: str) -> None:
     original = "PASS" if hypothesis == "H2" else "FAIL"
     replacement = "FAIL" if original == "PASS" else "PASS"
     _edit_json(
@@ -95,6 +97,7 @@ def test_a_changed_final_verdict_fails(
 # --------------------------------------------------------------------------- #
 # The pre-holdout gates, including the coverage claim
 # --------------------------------------------------------------------------- #
+
 
 def test_v2_holdout_allowed_fails(published_copy: Path) -> None:
     _edit_json(
@@ -168,13 +171,12 @@ def test_changed_v3_calibration_fails(published_copy: Path, key: str) -> None:
 # The block-aware null
 # --------------------------------------------------------------------------- #
 
+
 @pytest.mark.parametrize(
     "key,replacement",
     [("iid_passes", 19), ("block_passes", 4)],
 )
-def test_a_changed_block_summary_fails(
-    published_copy: Path, key: str, replacement: int
-) -> None:
+def test_a_changed_block_summary_fails(published_copy: Path, key: str, replacement: int) -> None:
     _edit_json(
         published_copy / "block_gate_study.json",
         lambda data: _set(data, ("summary", key), replacement),
@@ -183,9 +185,7 @@ def test_a_changed_block_summary_fails(
 
 
 @pytest.mark.parametrize("signal", ["v2:sigma", "v3:sigma"])
-def test_a_signal_surviving_the_block_null_fails(
-    published_copy: Path, signal: str
-) -> None:
+def test_a_signal_surviving_the_block_null_fails(published_copy: Path, signal: str) -> None:
     def edit(data: dict[str, Any]) -> None:
         row = next(row for row in data["results"] if row["signal"] == signal)
         row["passes_all_blocks"] = True
@@ -197,6 +197,7 @@ def test_a_signal_surviving_the_block_null_fails(
 # --------------------------------------------------------------------------- #
 # Assets and the untouched holdout
 # --------------------------------------------------------------------------- #
+
 
 def test_a_missing_asset_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     paper = tmp_path / "paper"
@@ -210,12 +211,8 @@ def test_a_missing_asset_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
     assert _run() == 1
 
 
-@pytest.mark.parametrize(
-    "name", ["holdout_results.csv", "v2_holdout.csv", "v3_holdout.csv"]
-)
-def test_a_holdout_file_in_the_published_results_fails(
-    published_copy: Path, name: str
-) -> None:
+@pytest.mark.parametrize("name", ["holdout_results.csv", "v2_holdout.csv", "v3_holdout.csv"])
+def test_a_holdout_file_in_the_published_results_fails(published_copy: Path, name: str) -> None:
     (published_copy / name).write_text("not empty", encoding="utf-8")
     assert _run() == 1
 

@@ -20,26 +20,30 @@
   out.replace("-", "−")
 }
 #let pct(x, digits) = fmt(x * 100, digits) + "%"
+#let ci(low, high, digits) = "[" + fmt(low, digits) + ", " + fmt(high, digits) + "]"
 
 #set page(width: 540pt, height: 675pt, margin: 38pt, fill: paper)
 #set text(font: "New Computer Modern", size: 14pt, fill: ink, lang: "en")
 #set par(justify: false, leading: 0.65em, spacing: 0.9em)
 
 #let eyebrow(x) = text(size: 9pt, fill: muted, tracking: 1.2pt)[#x]
-#let footer = place(bottom + left, text(size: 8pt, fill: muted)[github.com/kira-ml/epistemic-dro · CC BY 4.0 · not investment advice])
+#let footer = place(
+  bottom + left,
+  text(size: 8pt, fill: muted)[github.com/kira-ml/epistemic-dro · CC BY 4.0 · not investment advice],
+)
 
 // 1 -------------------------------------------------------------------------
-#v(70pt)
-#eyebrow[EPISTEMIC-AWARE DRO · 72 US ETFs · 2010–2024]
-#v(22pt)
-#text(size: 27pt, weight: "bold")[Three pre-registered attempts.]
-#v(3pt)
-#text(size: 27pt, weight: "bold", fill: accent)[The holdout is still untouched.]
-#v(22pt)
-#text(size: 17pt, fill: muted)[A research-engineering portfolio project — and what I learned trying to make uncertainty pay.]
-#v(10pt)
-#text(size: 9.5pt, fill: muted)[Working paper · current-listed ETF universe · not survivorship-free]
-#v(72pt)
+#v(64pt)
+#eyebrow[DECISION RELIABILITY FOR FINANCIAL ML · 72 US ETFs · 2010–2024]
+#v(20pt)
+#text(size: 30pt, weight: "bold")[Robust to what?]
+#v(6pt)
+#text(size: 20pt, weight: "bold", fill: accent)[A penalty is not a protection.]
+#v(20pt)
+#text(size: 15pt, fill: muted)[A decision-level audit of an uncertainty-aware mean-CVaR portfolio: what the robustifier actually changed, and whether the test could see it.]
+#v(14pt)
+#text(size: 9.5pt, fill: muted)[Pre-registered negative result · post-hoc mechanism audit · holdout untouched · not investment advice]
+#v(54pt)
 #text(size: 11pt, fill: accent, weight: "bold")[Swipe →]
 #footer
 
@@ -48,128 +52,143 @@
 // 2 -------------------------------------------------------------------------
 #eyebrow[THE QUESTION]
 #v(14pt)
-#text(size: 25pt, weight: "bold")[Can uncertainty improve a DRO portfolio?]
+#text(size: 25pt, weight: "bold")[Can the robustifier change the decision?]
 #v(16pt)
-#text(size: 14pt)[A mean-CVaR optimizer can shrink bets when the forecast is uncertain. The hypothesis: an ML uncertainty layer should improve the tail-risk / return trade-off, net of costs.]
+#text(size: 14pt)[A "robust" portfolio is usually judged by its Sharpe. That is the wrong unit. A decision is a map from a noisy estimate to an action, and its quality depends on where the estimate sits relative to the boundary of the action region.]
 #v(12pt)
-#text(size: 14pt)[I tested it three ways. v1 was closed after a reduced test. v2 and v3 were stopped before the holdout by their information gates.]
+#text(size: 14pt)[So the audit asks two prior questions: *is the penalty active enough to change the book*, and *does changing the book improve the ordering?*]
 #v(18pt)
 #block(fill: white, stroke: 0.6pt + rgb("#dddddd"), inset: 12pt)[
-  #text(size: 12pt)[*v1* epistemic uncertainty → H1/H3 fail, H2 non-inferiority pass]
-  #v(4pt)
-  #text(size: 12pt)[*v2* conformal quantiles → gate 65.4%]
-  #v(4pt)
-  #text(size: 12pt)[*v3* conditional tail risk → gate 43.0%]
+  #text(size: 12pt)[*Activation* — penalty dispersion relative to the signal]
+  #v(5pt)
+  #text(size: 12pt)[*Alignment* — is uncertainty related to the *sign* of the forecast error?]
+  #v(5pt)
+  #text(size: 12pt)[*Geometry* — does the penalty charge ranking or concentration?]
 ]
+#v(16pt)
+#text(size: 11pt, fill: muted)[If the radius is too small, a null is uninformative. This one was not.]
 #footer
 
 #pagebreak()
 
 // 3 -------------------------------------------------------------------------
-#eyebrow[V1 · EPISTEMIC UNCERTAINTY]
+#eyebrow[FINDING 1 · THE PENALTY WAS ACTIVE]
 #v(14pt)
-#text(size: 24pt, weight: "bold")[The mean signal was not there.]
+#text(size: 24pt, weight: "bold")[The decision moved.]
 #v(14pt)
-#text(size: 13pt)[Ridge B0, 2010–2024: pooled OOS #fmt(b0.r2, 3) $R^2$; mean rank IC #fmt(b0.ic, 3), $t = #fmt(b0.t, 2)$.]
-#v(8pt)
-#text(size: 13pt)[A date-blocked information audit found no feature surviving the 80% rule. The reduced DRO did not separate from the zero-sigma comparator (B5).]
-#v(16pt)
+#text(size: 13pt)[The box radius shifts the robust score by #fmt(dec.A1, 2) cross-sectional standard deviations of the signal (90% CI #ci(dec.A1_lo, dec.A1_hi, 2)). That changes #pct(dec.div1, 1) of the book every month, and #pct(dec.div5, 1) at $kappa = 5$.]
+#v(14pt)
 #table(
-  columns: (1.6fr, auto, auto, auto),
-  align: (left, right, right, right),
+  columns: (auto, auto, auto, auto),
+  align: (right, right, right, right),
   inset: 5pt,
   stroke: none,
-  [*Strategy*], [*Sharpe*], [*Max DD*], [*CVaR95*],
-  [M1 reduced], [#fmt(v1.m1.sharpe, 3)], [#pct(v1.m1.mdd, 1)], [#pct(v1.m1.cvar, 1)],
-  [B5 zero-sigma DRO], [#fmt(v1.b5.sharpe, 3)], [#pct(v1.b5.mdd, 1)], [#pct(v1.b5.cvar, 1)],
-  [1/N], [#fmt(v1.b1.sharpe, 3)], [#pct(v1.b1.mdd, 1)], [#pct(v1.b1.cvar, 1)],
+  [*$kappa$*], [*Activation*], [*Book changed*], [*Turnover*],
+  [0], [0.00], [0.00%], [#fmt(dec.turn0, 2)],
+  [1], [#fmt(dec.A1, 2)], [#pct(dec.div1, 1)], [#fmt(dec.turn1, 2)],
+  [5], [#fmt(dec.A5, 2)], [#pct(dec.div5, 1)], [#fmt(dec.turn5, 2)],
 )
-#v(6pt)
-#text(size: 8.5pt, fill: muted)[B5 uses zero sigma and is identical to B3 CVaR-only; the DRO-vs-no-DRO comparison is uninformative.]
 #v(10pt)
-#text(size: 12pt, fill: red, weight: "bold")[H1 / H3 fail · H2 non-inferiority pass]
-#linebreak()
-#text(size: 11pt, fill: muted)[No alpha claim. The DRO/CVaR optimizer beat 1/N; the uncertainty layer did not separate.]
+#text(size: 11pt, fill: muted)[179 monthly rebalances. ~18 of ~21 held names sit at the 5% cap, so the optimizer is a cap-active selector: small score changes swap names at the selection cut.]
+#v(12pt)
+#text(size: 13pt, fill: red, weight: "bold")[So the null is not "the radius was too small".]
 #footer
 
 #pagebreak()
 
 // 4 -------------------------------------------------------------------------
-#eyebrow[V2 · CONFORMAL QUANTILES]
+#eyebrow[FINDING 2 · NO DIRECTION]
 #v(14pt)
-#text(size: 24pt, weight: "bold")[Calibration worked. Information did not.]
+#text(size: 24pt, weight: "bold")[The book changed. The ranking did not.]
 #v(14pt)
-#text(size: 13pt)[LightGBM quantile regression at q05/q50/q95, three seeds, split-conformal calibration. Coverage was #pct(v2_gate.coverage_val, 1) on validation and #pct(v2_gate.coverage_test, 1) on development test.]
-#v(8pt)
-#text(size: 13pt)[The frozen gate asked whether the conformal sigma carries stable date-level information. It passed #pct(v2_gate.pass, 1) against an 80% bar.]
-#v(14pt)
-#image("figures/gate_pass_rates.png", width: 100%)
-#v(8pt)
-#text(size: 12pt, fill: amber, weight: "bold")[Stopped before the 2025–2026 holdout.]
-#footer
-
-#pagebreak()
-
-// 5 -------------------------------------------------------------------------
-#eyebrow[V3 · CONDITIONAL TAIL RISK]
-#v(14pt)
-#text(size: 24pt, weight: "bold")[A calibrated forecast can still be uninformative.]
-#v(14pt)
-#text(size: 13pt)[LightGBM L1 forecast of next-month absolute excess return. Mean sigma #pct(v3_gate.mean_sigma, 2) vs realized #pct(v3_gate.mean_realized, 2). Correlation #fmt(v3_gate.corr, 2). Top-minus-bottom decile spread #pct(v3_gate.decile_spread, 2).]
-#v(8pt)
-#text(size: 13pt)[It passed #pct(v3_gate.pass, 1) of date-level information tests and underperformed trailing volatility on development.]
-#v(12pt)
-#image("figures/v3_calibration.png", width: 100%)
-#v(6pt)
-#text(size: 12pt, fill: amber, weight: "bold")[Stopped before the holdout. Still untouched.]
-#footer
-
-#pagebreak()
-
-// 6 -------------------------------------------------------------------------
-#eyebrow[THE GATE ITSELF]
-#v(14pt)
-#text(size: 24pt, weight: "bold")[I tested the gate in both directions.]
-#v(14pt)
-#text(size: 13pt)[The 80% date-level MI gate had **zero power** at 72 assets — even at a 20% $R^2$ signal. The iid pooled gate detected it in every seed, but it was too permissive.]
+#text(size: 13pt)[A scale is symmetric: it says the forecast is imprecise, not that it is too high. Alignment between the forecast and its scale is #fmt(dec.align, 3) (90% CI #ci(dec.align_lo, dec.align_hi, 3)) — indistinguishable from zero.]
+#v(10pt)
+#text(size: 13pt)[The paired change in decision-relevant rank IC is #fmt(dec.dic1, 4) at $kappa = 1$, 90% CI #ci(dec.dic1_lo, dec.dic1_hi, 4). At every radius tested the interval includes zero.]
 #v(14pt)
 #table(
   columns: (auto, auto, auto),
   align: (right, right, right),
   inset: 5pt,
   stroke: none,
-  [*Signal*], [*80% MI gate*], [*Pooled gate*],
-  [3.8% R²], [#pct(gate.mi_power_02_72, 0)], [#pct(gate.pooled_power_02_72, 0)],
-  [20% R²], [#pct(gate.mi_power_05_72, 0)], [#pct(gate.pooled_power_05_72, 0)],
+  [*$kappa$*], [*Mean IC*], [*$Delta$IC*],
+  [0], [#fmt(dec.ic0, 4)], [—],
+  [1], [#fmt(dec.ic1, 4)], [#fmt(dec.dic1, 4)],
+  [5], [#fmt(dec.ic5, 4)], [#fmt(dec.dic5, 4)],
+  [10], [#fmt(dec.ic10, 4)], [#fmt(dec.dic10, 4)],
 )
-#v(8pt)
-#text(size: 11pt, fill: muted)[Synthetic, 72 assets, 179 dates, linear signal, 2 seeds.]
-#v(12pt)
-#text(size: 13pt)[A block-aware null cut **20/21** apparent passes to **3/21**. The v2 and v3 sigma did not survive.]
 #v(10pt)
-#text(size: 13pt, fill: accent, weight: "bold")[Too strict is not the same as too permissive. The stops were about stability.]
-#linebreak()
-#text(size: 9pt, fill: muted)[Post-hoc methods audit: the block-aware/effect-size checks support the stops ex post; they do not prove no signal exists.]
+#text(size: 11pt, fill: muted)[What the radius does is tilt toward low volatility: realized vol #pct(dec.vol0, 1) → #pct(dec.vol20, 1); mean net return #pct(dec.ret0, 1) → #pct(dec.ret20, 1); Sharpe flat.]
+#v(10pt)
+#text(size: 13pt, fill: accent, weight: "bold")[A volatility tilt, not an information channel.]
+#footer
+
+#pagebreak()
+
+// 5 -------------------------------------------------------------------------
+#eyebrow[FINDING 3 · GEOMETRY]
+#v(14pt)
+#text(size: 24pt, weight: "bold")[The geometry matters more than the radius.]
+#v(14pt)
+#text(size: 13pt)[A box set charges each asset by its own scale. For a fully invested long-only book, a common shift of all forecasts cannot be hedged, so it drops out. An ellipsoidal set charges concentration instead — and concentration is what makes a capped book fragile.]
+#v(12pt)
+#table(
+  columns: (auto, auto, auto),
+  align: (right, right, right),
+  inset: 5pt,
+  stroke: none,
+  [*Decision dispersion*], [*$kappa = 0$*], [*$kappa = 20$*],
+  [Box], [#fmt(dec.stab0, 3)], [not measured],
+  [Ellipsoid], [#fmt(dec.stab0, 3)], [#fmt(dec.level_ell20, 3)],
+)
+#v(6pt)
+#text(size: 10.5pt, fill: muted)[Ellipsoid change at $kappa = 20$: #fmt(dec.dstab_ell20, 3), 90% CI #ci(dec.dstab_ell20_lo, dec.dstab_ell20_hi, 3). Sharpe change #fmt(dec.ell_sharpe_diff20, 3), CI #ci(dec.ell_sharpe_diff20_lo, dec.ell_sharpe_diff20_hi, 3).]
+#v(10pt)
+#image("figures/reliability_frontier.png", width: 100%)
+#footer
+
+#pagebreak()
+
+// 6 -------------------------------------------------------------------------
+#eyebrow[FINDING 4 · POWER]
+#v(14pt)
+#text(size: 24pt, weight: "bold")[The gate could not resolve its own threshold.]
+#v(14pt)
+#text(size: 13pt)[The frozen H1 rule required the *lower* 90% bound of the relative max-drawdown improvement to exceed 20%. That is an economic and a statistical threshold fused into one test.]
+#v(12pt)
+#table(
+  columns: (auto, auto),
+  align: (right, right),
+  inset: 5pt,
+  stroke: none,
+  [Effect needed for 80% power], [#pct(dec.mde_thr_block, 1)],
+  [Power against a true 20% effect], [≈5%],
+  [Observed effect], [#pct(v1_boot.rel_mdd_point, 1)],
+  [Verdicts under iid / block 3-6-12-24], [identical],
+)
+#v(10pt)
+#text(size: 11pt, fill: muted)[Block bootstraps preserve the clustering that creates drawdowns. The iid scheme is reported as a reference. The failure is a specification problem, not a resampling artifact.]
+#v(12pt)
+#text(size: 13pt, fill: red, weight: "bold")[H1/H3 fail. H2 non-inferiority passes. The 2025–2026 holdout stays untouched.]
 #footer
 
 #pagebreak()
 
 // 7 -------------------------------------------------------------------------
-#eyebrow[WHAT I LEARNED]
+#eyebrow[WHAT THIS DEMONSTRATES]
 #v(18pt)
-#text(size: 27pt, weight: "bold")[Calibration ≠ information.]
-#v(3pt)
-#text(size: 27pt, weight: "bold", fill: accent)[Gates > narratives.]
+#text(size: 27pt, weight: "bold")[A robustness claim needs]
+#v(4pt)
+#text(size: 27pt, weight: "bold", fill: accent)[a direction and an instrument.]
 #v(18pt)
-#text(size: 13pt)[*The mean signal is the binding constraint.* A better optimizer cannot rescue a weak forecast.]
+#text(size: 13pt)[*Direction.* A symmetric scale cannot tell you which way the error points. Measure alignment, not just calibration.]
 #v(8pt)
-#text(size: 13pt)[*Stability is the hard part.* Average calibration and a decile spread are not enough.]
+#text(size: 13pt)[*Geometry.* Match the ambiguity set to the constraint. A common shift is not hedgeable in a fully invested long-only book; concentration is.]
 #v(8pt)
-#text(size: 13pt)[*Preserve the holdout.* One completed result, two pre-holdout stops, zero holdout touches. The apparatus is the result.]
+#text(size: 13pt)[*Power.* Report the minimum detectable effect before a verdict. Separate the economic threshold from the statistical test.]
 #v(8pt)
-#text(size: 13pt)[*Effect size decides.* The survivors' IC intervals included zero; trailing volatility dominated the conditional sigma. No v4 on this data.]
-#v(10pt)
-#text(size: 10pt, fill: muted)[Stack: purged walk-forward · Ridge · LightGBM quantiles · conformal · cvxpy · CI + verifier.]
+#text(size: 13pt)[*Discipline.* Pre-register, then keep the result. One completed negative result, two pre-holdout stops, zero holdout touches.]
+#v(12pt)
+#text(size: 10pt, fill: muted)[Stack: purged walk-forward · Ridge · box/ellipsoidal DRO · CVaR · cvxpy/CLARABEL · block bootstrap · MDE · CI verifier.]
 #v(12pt)
 #block(fill: accent, inset: 12pt)[
   #text(size: 12pt, fill: white, weight: "bold")[Paper + code: github.com/kira-ml/epistemic-dro]

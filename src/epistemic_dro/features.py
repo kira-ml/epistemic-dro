@@ -35,6 +35,11 @@ class FeatureSpec:
     factor_exposures: tuple[str, ...] = ("mkt_rf", "smb", "hml", "mom")
     winsorize: float = 0.01
     cross_sectional_rank: bool = True
+    #: The frozen v1 specification has 13 features. The six derived features
+    #: (downside vol, skew, worst month, vol ratio, volume shock, market
+    #: correlation) were added for v2/v3 after the v1 audit. Set this False to
+    #: reproduce v1; leave True for the current builder.
+    include_derived: bool = True
 
 
 def _check_columns(frame: pd.DataFrame, name: str, columns: set[str]) -> None:
@@ -80,10 +85,7 @@ def _rolling_beta(excess: pd.DataFrame, market: pd.Series, window: int) -> pd.Da
     """Rolling univariate beta using only observations up to each date."""
     mean_y = excess.rolling(window).mean()
     mean_x = market.rolling(window).mean()
-    covariance = (
-        excess.mul(market, axis=0).rolling(window).mean()
-        - mean_y.mul(mean_x, axis=0)
-    )
+    covariance = excess.mul(market, axis=0).rolling(window).mean() - mean_y.mul(mean_x, axis=0)
     variance = market.pow(2).rolling(window).mean() - mean_x.pow(2)
     return covariance.div(variance, axis=0)
 
@@ -146,28 +148,25 @@ def build_features(
     for window in spec.volatility_windows:
         feature_frames[f"vol_{window}m"] = returns.rolling(window).std() * np.sqrt(12.0)
 
-    downside = returns.clip(upper=0.0)
-    feature_frames[f"downside_vol_{spec.downside_window}m"] = (
-        np.sqrt((downside**2).rolling(spec.downside_window).mean()) * np.sqrt(12.0)
-    )
-    feature_frames[f"skew_{spec.skew_window}m"] = returns.rolling(spec.skew_window).skew()
-    feature_frames[f"worst_1m_{spec.downside_window}m"] = returns.rolling(
-        spec.downside_window
-    ).min()
-    if "vol_3m" in feature_frames and "vol_12m" in feature_frames:
-        feature_frames["vol_ratio_3_12"] = (
-            feature_frames["vol_3m"] / feature_frames["vol_12m"]
+    if spec.include_derived:
+        downside = returns.clip(upper=0.0)
+        feature_frames[f"downside_vol_{spec.downside_window}m"] = np.sqrt(
+            (downside**2).rolling(spec.downside_window).mean()
+        ) * np.sqrt(12.0)
+        feature_frames[f"skew_{spec.skew_window}m"] = returns.rolling(spec.skew_window).skew()
+        feature_frames[f"worst_1m_{spec.downside_window}m"] = returns.rolling(
+            spec.downside_window
+        ).min()
+        if "vol_3m" in feature_frames and "vol_12m" in feature_frames:
+            feature_frames["vol_ratio_3_12"] = feature_frames["vol_3m"] / feature_frames["vol_12m"]
+        feature_frames["volume_shock_1m"] = dollar / dollar.rolling(spec.volume_shock_window).mean()
+        feature_frames[f"corr_market_{spec.corr_window}m"] = returns.rolling(spec.corr_window).corr(
+            factors["mkt_rf"]
         )
-    feature_frames["volume_shock_1m"] = dollar / dollar.rolling(
-        spec.volume_shock_window
-    ).mean()
-    feature_frames[f"corr_market_{spec.corr_window}m"] = returns.rolling(
-        spec.corr_window
-    ).corr(factors["mkt_rf"])
 
-    feature_frames[f"mdd_{spec.drawdown_window}m"] = returns.rolling(
-        spec.drawdown_window
-    ).apply(_max_drawdown, raw=True)
+    feature_frames[f"mdd_{spec.drawdown_window}m"] = returns.rolling(spec.drawdown_window).apply(
+        _max_drawdown, raw=True
+    )
     feature_frames[f"dollar_vol_{spec.liquidity_window}m"] = dollar.rolling(
         spec.liquidity_window
     ).mean()
@@ -176,9 +175,7 @@ def build_features(
     feature_frames["beta_36m"] = beta
 
     exposures = {
-        ticker: _factor_exposures(
-            excess[ticker], factors, spec.factor_exposures, spec.beta_window
-        )
+        ticker: _factor_exposures(excess[ticker], factors, spec.factor_exposures, spec.beta_window)
         for ticker in excess.columns
     }
     for column in [f"exp_{name}" for name in spec.factor_exposures]:
@@ -204,11 +201,7 @@ def build_features(
         frame = frame.replace([np.inf, -np.inf], np.nan)
         series = frame.stack(future_stack=True).rename(name)
         series.index.names = ["date", "ticker"]
-        long = (
-            series.to_frame()
-            if long is None
-            else long.join(series, how="outer", sort=False)
-        )
+        long = series.to_frame() if long is None else long.join(series, how="outer", sort=False)
     if long is None:
         raise ValueError("no features were constructed")
     long.index.names = ["date", "ticker"]

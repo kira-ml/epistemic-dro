@@ -13,6 +13,7 @@ the marginal screen.
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 
@@ -59,19 +60,22 @@ def _conditional_mi_proxy(
             x_candidate = group[[candidate]].to_numpy(dtype=float)
             model = Ridge(alpha=1.0).fit(x_selected, y)
             residual = y - model.predict(x_selected)
-            mi = mutual_info_regression(
-                x_candidate, residual, n_neighbors=5, random_state=0
-            )[0]
+            mi = mutual_info_regression(x_candidate, residual, n_neighbors=5, random_state=0)[0]
             mi_values.append(float(mi))
         output[candidate] = float(np.mean(mi_values))
     return output
 
 
 def main() -> None:
-    panel = load_panel(ROOT / "data" / "raw")
-    features = build_features(
-        panel.prices, panel.metadata, panel.universe, panel.factors, FeatureSpec()
-    )
+    parser = argparse.ArgumentParser(description="v1 information audit.")
+    parser.add_argument("--raw", type=Path, default=ROOT / "data" / "raw")
+    parser.add_argument("--feature-set", choices=("v1", "current"), default="current")
+    parser.add_argument("--out", type=Path, default=ROOT / "results" / "tables")
+    parsed = parser.parse_args()
+
+    panel = load_panel(parsed.raw)
+    spec = FeatureSpec(include_derived=(parsed.feature_set == "current"))
+    features = build_features(panel.prices, panel.metadata, panel.universe, panel.factors, spec)
     targets = build_targets(panel.returns)
     frame = features.join(targets, how="inner").sort_index()
     target = targets.columns[0]
@@ -79,11 +83,7 @@ def main() -> None:
 
     rng = np.random.default_rng(42)
     n_permutations = 30
-    dates = [
-        date
-        for date, group in frame.groupby(level="date")
-        if len(group) >= 20
-    ]
+    dates = [date for date, group in frame.groupby(level="date") if len(group) >= 20]
     actual_rows = []
     null_rows = []
     pvalue_rows = []
@@ -96,9 +96,7 @@ def main() -> None:
         null = np.empty((n_permutations, len(feature_names)), dtype=float)
         for permutation in range(n_permutations):
             shuffled = rng.permutation(y)
-            null[permutation] = mutual_info_regression(
-                x, shuffled, n_neighbors=5, random_state=0
-            )
+            null[permutation] = mutual_info_regression(x, shuffled, n_neighbors=5, random_state=0)
         pvalues = (1.0 + (null >= actual).sum(axis=0)) / (n_permutations + 1.0)
         actual_rows.append(actual)
         null_rows.append(null)
@@ -139,7 +137,7 @@ def main() -> None:
         ),
     }
 
-    out_dir = ROOT / "results" / "tables"
+    out_dir = parsed.out
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "information_audit.json").write_text(
         json.dumps(args, indent=2) + "\n", encoding="utf-8"

@@ -1,0 +1,151 @@
+{
+  "months": 179,
+  "point_estimates": {
+    "B1_equal_weight": {
+      "net_sharpe": 0.6716994206155711,
+      "max_drawdown": -0.26615469657726587,
+      "cvar95": -0.09757694175102903
+    },
+    "B3_CVaR": {
+      "net_sharpe": 0.8019251206719351,
+      "max_drawdown": -0.2466857541607843,
+      "cvar95": -0.0840076424837663
+    },
+    "B5_DRO_point": {
+      "net_sharpe": 0.8019251206719101,
+      "max_drawdown": -0.24668575416078498,
+      "cvar95": -0.08400764248376597
+    },
+    "M1_reduced": {
+      "net_sharpe": 0.8071622179382778,
+      "max_drawdown": -0.24700929390959614,
+      "cvar95": -0.08352976499792297
+    }
+  },
+  "comparisons": {
+    "B5_DRO_point": {
+      "sharpe_diff_mean": 0.005201858047067444,
+      "sharpe_diff_ci90": [
+        -0.014674994507284144,
+        0.024620997877579088
+      ],
+      "sharpe_diff_positive_share": 0.6755,
+      "mdd_diff_mean": 0.0023071833229116345,
+      "mdd_diff_ci90": [
+        -0.005219278957191886,
+        0.0101236397163315
+      ],
+      "relative_mdd_mean": 0.009121242959648628,
+      "relative_mdd_ci90": [
+        -0.022886203316550904,
+        0.04176558488452293
+      ],
+      "cvar_diff_mean": 0.00043400555493064403,
+      "cvar_diff_ci90": [
+        -0.0003407382365729211,
+        0.0014141004468522199
+      ],
+      "relative_cvar_mean": 0.005029449867087561,
+      "relative_cvar_ci90": [
+        -0.004194360067512595,
+        0.015808934921374976
+      ]
+    },
+    "B3_CVaR": {
+      "sharpe_diff_mean": 0.00520185804704103,
+      "sharpe_diff_ci90": [
+        -0.014674994507309257,
+        0.024620997877524916
+      ],
+      "sharpe_diff_positive_share": 0.6755,
+      "mdd_diff_mean": 0.00230718332290665,
+      "mdd_diff_ci90": [
+        -0.005219278957192019,
+        0.01012363971633644
+      ],
+      "relative_mdd_mean": 0.009121242959628274,
+      "relative_mdd_ci90": [
+        -0.022886203316499855,
+        0.04176558488454005
+      ],
+      "cvar_diff_mean": 0.00043400555493100013,
+      "cvar_diff_ci90": [
+        -0.0003407382365729211,
+        0.001414100446853357
+      ],
+      "relative_cvar_mean": 0.005029449867091477,
+      "relative_cvar_ci90": [
+        -0.004194360067512595,
+        0.01580893492138304
+      ]
+    },
+    "B1_equal_weight": {
+      "sharpe_diff_mean": 0.1358799595799882,
+      "sharpe_diff_ci90": [
+        0.010666646201047575,
+        0.25907277294549624
+      ],
+      "sharpe_diff_positive_share": 0.9645,
+      "mdd_diff_mean": 0.058434291732009286,
+      "mdd_diff_ci90": [
+        -0.00059610597940533,
+        0.1339490897477255
+      ],
+      "relative_mdd_mean": 0.1847068723670728,
+      "relative_mdd_ci90": [
+        -0.003183280932840458,
+        0.3575014785677727
+      ],
+      "cvar_diff_mean": 0.01415769459095976,
+      "cvar_diff_ci90": [
+        0.0037194585451275617,
+        0.02593679614447618
+      ],
+      "relative_cvar_mean": 0.14351390710245682,
+      "relative_cvar_ci90": [
+        0.0437741596173696,
+        0.2384899032349604
+      ]
+    }
+  },
+  "verdict": {
+    "H1_tail_improvement": {
+      "mdd_improvement_observed": -0.00032353974881116354,
+      "relative_mdd_ci90": [
+        -0.022886203316550904,
+        0.04176558488452293
+      ],
+      "cvar_diff_ci90": [
+        -0.0003407382365729211,
+        0.0014141004468522199
+      ],
+      "passes_20pct_mdd": false,
+      "passes_cvar_excludes_zero": false,
+      "verdict": "FAIL"
+    },
+    "H2_sharpe_non_inferiority": {
+      "best_baseline": "B3_CVaR",
+      "sharpe_diff": 0.005237097266342694,
+      "sharpe_diff_ci90": [
+        -0.014674994507309257,
+        0.024620997877524916
+      ],
+      "margin": -0.2,
+      "verdict": "PASS"
+    },
+    "H3_uncertainty_ablation": {
+      "mdd_diff_ci90": [
+        -0.005219278957191886,
+        0.0101236397163315
+      ],
+      "cvar_diff_ci90": [
+        -0.0003407382365729211,
+        0.0014141004468522199
+      ],
+      "passes_mdd_separation": false,
+      "passes_cvar_separation": false,
+      "verdict": "FAIL"
+    }
+  },
+  "note": "Reduced M1 uses Ridge B0 mean + bootstrap ensemble sigma. It is not the original LightGBM M1. H1/H3 failure is a negative result, not a reason to add capacity."
+}

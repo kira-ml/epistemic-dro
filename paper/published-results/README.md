@@ -1,5 +1,9 @@
 # Published aggregate results
 
+> **Pre-correction record (2026-11-28).** The paper now builds from
+> `paper/published-results-clean/` (v1 `_v1clean`, v2/v3 `_v2drift`/`_v3drift`).
+> This directory is retained as the frozen pre-correction record.
+
 These files are the aggregate and derived research outputs behind `paper/mini_paper.pdf` and the LinkedIn assets. They contain **no raw vendor prices** and **no holdout result**.
 
 They are committed so a fresh clone can rebuild the paper without rerunning the models:

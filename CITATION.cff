@@ -1,24 +1,30 @@
 cff-version: 1.2.0
 message: "Code is MIT; the paper text and figures are CC BY 4.0. If you use this work, cite the repository and the working paper."
 type: software
-title: "Epistemic-Aware DRO for Mean-CVaR Portfolios"
+title: "Robust to What? Decision Reliability for Uncertainty-Aware Portfolio Construction"
 abstract: >-
-  A pre-specified research apparatus for testing whether ML epistemic
-  uncertainty improves the tail-risk/return trade-off of a distributionally
-  robust mean-CVaR ETF portfolio. The first attempt completed: the tail-improvement test and the
-  uncertainty ablation failed, and the Sharpe guardrail passed. The second and third attempts were
-  stopped before the holdout when their information gates failed; those plans and stop decisions were
-  documented together after the development results were computed. The 2025-2026 holdout remains
-  untouched. No alpha claim, no live deployment, and no investment advice.
+  A research apparatus for testing whether an uncertainty-aware optimizer makes
+  portfolio decisions more reliable, and a decision-level audit that explains the
+  pre-registered negative result. The frozen v1 tests found no tail improvement
+  and no uncertainty separation, with the Sharpe guardrail passing. The v2.0
+  edition adds two diagnostics (activation and alignment), two propositions, an
+  ellipsoidal geometry contrast, a block-bootstrap stress test, and a
+  minimum-detectable-effect calculation. The box penalty is shown to be active
+  but directionally uninformative; an ellipsoidal concentration penalty reduces
+  decision dispersion at no detectable Sharpe cost; and the pre-registered 20%
+  tail rule had roughly 5% power at its own threshold. The 2025-2026 holdout
+  remains untouched. No alpha claim, no live deployment, and no investment
+  advice.
 authors:
   - family-names: Talingting
     given-names: Ken Ira Lacson
-version: 1.1.0
-date-released: 2026-11-22
+version: 2.0.0
+date-released: 2026-11-29
 url: "https://github.com/kira-ml/epistemic-dro"
 repository-code: "https://github.com/kira-ml/epistemic-dro"
 license: MIT
 keywords:
+  - decision-reliability
   - quantitative-finance
   - machine-learning
   - distributionally-robust-optimization
@@ -26,10 +32,11 @@ keywords:
   - epistemic-uncertainty
   - negative-results
   - pre-registration
+  - statistical-power
   - etfs
 preferred-citation:
   type: article
-  title: "The holdout is still untouched: three pre-registered tests of uncertainty-aware DRO"
+  title: "Robust to what? Direction and power in uncertainty-aware portfolio decisions"
   authors:
     - family-names: Talingting
       given-names: Ken Ira Lacson

@@ -29,6 +29,8 @@ from epistemic_dro.baselines import fit_ridge_baseline
 from epistemic_dro.data import load_panel
 from epistemic_dro.evaluation import metric_basket
 from epistemic_dro.features import FeatureSpec, build_features, build_targets
+from epistemic_dro.metrics import drift_weights
+from epistemic_dro.models import bootstrap_date_sample
 from epistemic_dro.optimization import DROSolution, solve_box_dro_cvar
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,10 +50,11 @@ def _bootstrap_sigma(
     for seed in seeds:
         rng = np.random.default_rng(seed)
         sampled = rng.choice(train_dates, size=len(train_dates), replace=True)
-        sample = train[train.index.get_level_values("date").isin(sampled)]
-        baseline = fit_ridge_baseline(
-            sample[feature_columns], sample[target_column], alpha=1.0
-        )
+        # Preserve duplicate dates: a bootstrap resample must weight a date by
+        # how many times it was drawn.  Selecting with .isin() collapses the
+        # duplicates and turns the bootstrap into a ~38-of-60-month subsample.
+        sample = bootstrap_date_sample(train, sampled)
+        baseline = fit_ridge_baseline(sample[feature_columns], sample[target_column], alpha=1.0)
         predictions.append(baseline.predict(features_at_t[feature_columns]))
     matrix = np.vstack([prediction.to_numpy() for prediction in predictions])
     mean = pd.Series(matrix.mean(axis=0), index=features_at_t.index, dtype=float)
@@ -109,6 +112,15 @@ def main() -> None:
     parser.add_argument("--scenario-months", type=int, default=60)
     parser.add_argument("--seeds", type=int, default=5)
     parser.add_argument(
+        "--feature-set",
+        choices=("v1", "current"),
+        default="current",
+        help=(
+            "v1 = the frozen 13-feature set; current = 19 features (v2/v3). "
+            "The 2026-11-28 clean v1 run uses --feature-set v1."
+        ),
+    )
+    parser.add_argument(
         "--suffix",
         default="",
         help="Suffix for output filenames, e.g. _5bp or _20bp.",
@@ -116,17 +128,14 @@ def main() -> None:
     args = parser.parse_args()
 
     panel = load_panel(args.raw)
-    features = build_features(
-        panel.prices, panel.metadata, panel.universe, panel.factors, FeatureSpec()
-    )
+    spec = FeatureSpec(include_derived=(args.feature_set == "current"))
+    features = build_features(panel.prices, panel.metadata, panel.universe, panel.factors, spec)
     targets = build_targets(panel.returns)
     data = features.join(targets, how="inner").sort_index()
     target_column = targets.columns[0]
     feature_columns = list(features.columns)
 
-    returns_pivot = (
-        panel.returns.pivot(index="date", columns="ticker", values="ret").sort_index()
-    )
+    returns_pivot = panel.returns.pivot(index="date", columns="ticker", values="ret").sort_index()
     rf = panel.risk_free.set_index("date")["rf"].sort_index()
     rebalance_dates = [
         date
@@ -145,7 +154,7 @@ def main() -> None:
 
     for date in rebalance_dates:
         position = date_position[date]
-        train_dates = all_dates[max(0, position - args.train_months):position]
+        train_dates = all_dates[max(0, position - args.train_months) : position]
         if len(train_dates) < args.train_months:
             continue
         train = data[data.index.get_level_values("date").isin(train_dates)]
@@ -155,9 +164,7 @@ def main() -> None:
         features_at_t = features.loc[date]
         if features_at_t.empty:
             continue
-        mean, sigma = _bootstrap_sigma(
-            train, feature_columns, target_column, features_at_t, seeds
-        )
+        mean, sigma = _bootstrap_sigma(train, feature_columns, target_column, features_at_t, seeds)
 
         scenario_window = returns_pivot.loc[:date].tail(args.scenario_months)
         scenario_window = scenario_window.reindex(columns=mean.index)
@@ -183,6 +190,19 @@ def main() -> None:
             print(f"skip {date.date()}: missing forecast")
             continue
 
+        # Drift the previous target through the month that just ended before
+        # comparing it with the new target. The frozen runners compared against
+        # the undrifted target, which understated B1 turnover by ~3x and
+        # understated the DRO strategies by 4-5%.
+        drifted_previous = {}
+        for name in STRATEGIES:
+            if previous[name] is None:
+                drifted_previous[name] = None
+            else:
+                prior = previous[name].reindex(assets).fillna(0.0)
+                month_return = returns_pivot.loc[date].reindex(assets)
+                drifted_previous[name] = drift_weights(prior, month_return)
+
         for name in STRATEGIES:
             if name == "M1_reduced":
                 kappa = 1.0
@@ -202,7 +222,7 @@ def main() -> None:
                 mean,
                 strategy_sigma,
                 scenarios,
-                previous[name],
+                drifted_previous[name],
                 kappa=kappa,
                 cost_bps=args.cost_bps,
             )
@@ -258,22 +278,33 @@ def main() -> None:
             "annualized_net_return": float((1.0 + series).prod() ** (12.0 / len(series)) - 1.0),
             "annualized_turnover": float(turnover.mean() * 12.0),
             "annualized_cost_drag": float((gross.mean() - series.mean()) * 12.0),
-            "mean_n_assets": float(
-                results[results["strategy"] == name]["n_assets"].mean()
-            ),
-            "mean_sigma": float(
-                results[results["strategy"] == name]["mean_sigma"].mean()
-            ),
+            "mean_n_assets": float(results[results["strategy"] == name]["n_assets"].mean()),
+            "mean_sigma": float(results[results["strategy"] == name]["mean_sigma"].mean()),
             "mean_mu": float(results[results["strategy"] == name]["mean_mu"].mean()),
         }
 
     args.out.mkdir(parents=True, exist_ok=True)
     results.to_csv(args.out / f"dro_experiment_returns{args.suffix}.csv", index=False)
-    weights_frame.to_parquet(
-        args.out / f"dro_experiment_weights{args.suffix}.parquet", index=False
-    )
+    weights_frame.to_parquet(args.out / f"dro_experiment_weights{args.suffix}.parquet", index=False)
     (args.out / f"dro_experiment_summary{args.suffix}.json").write_text(
         json.dumps(summary, indent=2) + "\n", encoding="utf-8"
+    )
+    manifest = {
+        "script": "run_dro_experiment.py",
+        "raw_snapshot": str(args.raw),
+        "start": args.start,
+        "end": args.end,
+        "feature_set": args.feature_set,
+        "n_features": len(feature_columns),
+        "feature_columns": feature_columns,
+        "bootstrap": f"date-block with duplicates preserved, {args.seeds} seeds",
+        "train_months": args.train_months,
+        "scenario_months": args.scenario_months,
+        "cost_bps": args.cost_bps,
+        "months": int(results["date"].nunique()),
+    }
+    (args.out / f"dro_experiment_manifest{args.suffix}.json").write_text(
+        json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
     )
 
     print("\nReduced DRO experiment summary")

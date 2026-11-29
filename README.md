@@ -1,148 +1,181 @@
-# Epistemic-Aware DRO for Mean-CVaR Portfolios
+# Robust to What? — Decision Reliability for Financial ML
 
 [![CI](https://github.com/kira-ml/epistemic-dro/actions/workflows/ci.yml/badge.svg)](https://github.com/kira-ml/epistemic-dro/actions/workflows/ci.yml)
 
-**Release:** [`v1.0.1`](https://github.com/kira-ml/epistemic-dro/releases/tag/v1.0.1) · **Research prototype · November 2026 · v1 final (H1/H3 fail) · v2/v3 stopped before holdout**
+**A case study in whether an uncertainty-aware portfolio is robust in the direction that matters.**
 
-> Does epistemic uncertainty from an ML return model improve the tail-risk/return trade-off of a distributionally robust mean-CVaR portfolio, net of costs, out-of-sample?
+Most "robust" portfolio projects report a Sharpe ratio and call it robustness. This one asks the prior
+question: *can the robustification change the decision, and does changing it help?* It answers with a
+pre-registered negative result, a decision-level audit that explains it, and a power calculation showing
+that the pre-registered test could not have passed at its own threshold.
 
-This repository is a research apparatus, not a live strategy. It is designed to answer the question above honestly, including the possibility that the answer is **no**.
+The deliverable is not a strategy. It is a reusable audit for any uncertainty-aware allocation method:
+two diagnostics (activation and alignment), two propositions, a geometry contrast, and a decision-level
+endpoint that is better powered than the portfolio test it replaces.
 
-**Read the paper:** [`paper/mini_paper.pdf`](paper/mini_paper.pdf) — *The holdout is still untouched: three pre-registered tests of uncertainty-aware DRO*.
-**Visual summary:** [`paper/linkedin_carousel.pdf`](paper/linkedin_carousel.pdf) · [`paper/linkedin_card.png`](paper/linkedin_card.png)
-**Synthesis with Robustfolio:** [Two nulls, one evaluation problem](https://github.com/kira-ml/robustfolio/blob/main/essays/two-nulls-one-evaluation-problem.md)
-
----
-
-## Why this project
-
-Most student portfolio projects predict returns and feed point estimates into a Markowitz optimizer. The optimizer then aggressively allocates to assets whose returns were overestimated — the classic **error-maximization** problem.
-
-This project tests a narrower and more defensible claim:
-
-> If the ML model knows *where* it is uncertain, a robust optimizer can use that uncertainty to avoid concentrated bets that look good only in-sample.
-
-The deliverable is not a stock-price forecast. It is a leakage-tested walk-forward apparatus, a convex robust optimizer, and an honest comparison against simple baselines.
-
-### Relationship to [robustfolio](https://github.com/kira-ml/robustfolio)
-
-[`robustfolio`](https://github.com/kira-ml/robustfolio) already tests whether robust covariance and turnover-aware portfolio methods beat plain baselines on a small ETF universe under a frozen protocol. This project is deliberately different:
-
-- it uses a cross-sectional ML return model with **epistemic uncertainty**;
-- it optimizes **mean-CVaR**, not mean-variance;
-- it isolates the uncertainty layer in an **ablation**;
-- it targets a broader US equity universe, data permitting.
-
-If the available data force an ETF-only universe, this becomes a methods study rather than a stock-selection study. That limitation will be stated in the report.
-
-> **v1 status (2026-11-02):** this is now the actual scope. No point-in-time stock source was secured, so the project pivoted to 50–100 liquid US ETFs. The result is a methods study and makes no stock-selection claim. See [`docs/04_decision_log.md`](docs/04_decision_log.md) DEC-20261102-001.
+**Read the paper:** [`paper/mini_paper.pdf`](paper/mini_paper.pdf) ·
+**Visual summary:** [`paper/one_pager.pdf`](paper/one_pager.pdf) ·
+**Theory:** [`docs/21_decision_reliability.md`](docs/21_decision_reliability.md)
 
 ---
 
-## Research question
+## The result in four numbers
 
-In a walk-forward monthly US equity allocation, does a distributionally robust mean-CVaR optimizer that uses ML epistemic uncertainty produce lower drawdown/CVaR without materially worse net Sharpe, relative to:
-
-1. equal weight (1/N),
-2. sample mean-variance,
-3. CVaR-only optimization,
-4. hierarchical risk parity (HRP),
-5. DRO with point estimates?
-
----
-
-## Hypotheses
-
-| ID | Hypothesis | Primary evidence |
-|---|---|---|
-| **H1** | Uncertainty-aware DRO has lower max drawdown and CVaR95 than point-estimate DRO and mean-variance, net of costs. | Walk-forward OOS metrics with bootstrap intervals |
-| **H2** | Uncertainty-aware DRO's net Sharpe is not materially worse than the best baseline. | Pre-registered non-inferiority margin |
-| **H3** | The tail-risk improvement is attributable to the uncertainty layer. | Ablation: uncertainty vs point; DRO vs no DRO; CVaR vs variance |
-
-A clean negative result is acceptable. The project fails only if it is leaky, non-reproducible, or overclaims.
-
----
-
-## Scope (v1)
-
-| Layer | v1 choice |
+| Number | Meaning |
 |---|---|
-| Universe | 50–100 liquid US-listed ETFs, monthly, point-in-time eligibility (ETF/factor methods study) |
-| Period | 2005–2024; out-of-sample 2010–2024 |
-| Features | 15–20 lagged cross-sectional signals: momentum, volatility, drawdown, liquidity, beta, factor exposures |
-| Model | LightGBM + 5-seed ensemble; conformal calibration optional |
-| Uncertainty | Ensemble variance or conformal half-width |
-| Optimizer | Box (or ellipsoidal) DRO + CVaR + turnover cost |
-| Baselines | 1/N, Markowitz, CVaR-only, HRP, DRO-point |
-| Evaluation | Walk-forward, net of 10 bps one-way costs, bootstrap CIs, deflated Sharpe |
-| Ablations | DRO vs no DRO; uncertainty vs point; CVaR vs variance; box vs ellipsoid; costs on/off |
+| **0.52** | Activation ratio at the frozen radius. The penalty shifted the robust score by half a cross-sectional standard deviation of the signal. The null is not a "the radius was too small" artifact. |
+| **5.7%** | Share of the book the penalty changed per month (22% at κ = 5). The decision moved. |
+| **+0.0106 [−0.0039, +0.0259]** | Paired change in the decision-relevant rank IC at the frozen radius. The ranking did not improve, and the interval includes zero at every radius tested. |
+| **24.1%** | Effect a true 20% drawdown improvement would need for the pre-registered test to have 80% power. At the pre-registered 20% threshold the test had roughly 5% power. |
 
-### Non-goals
-
-- Live trading or execution.
-- Intraday alpha, deep RL, or market-impact modelling beyond a linear cost.
-- Claiming causality from observational data.
-- Stock-selection validity in v1 (the universe is ETFs).
-- A survivorship-free ETF claim (public data may omit closed funds).
-- Redistributing provider data.
-- Beating the market. The project tests a risk-management mechanism.
+A negative result from an *inactive* mechanism is uninformative. A negative result from an active one is
+evidence. This project is the second kind.
 
 ---
 
-## Data status
+## The two findings
 
-> **Snapshot built 2026-11-02 — 72 ETFs, FRED `TB3MS`, 68+ eligible ETFs in every 2010+ month. G1 passes with a disclosed survivorship limitation; G-R4 MI audit is still open.**
+### 1. Direction: a scale penalty is a volatility tilt, not an information channel
 
-No point-in-time stock-level source was secured by the 2026-10-31 deadline, so charter §9 kill criterion 1 was executed. v1 uses:
+A box ambiguity set over the mean penalizes asset *i* by κσᵢ. For a long-only, fully invested book:
 
-- 72 liquid US-listed equity ETFs with point-in-time eligibility;
-- Yahoo Finance adjusted total-return prices (provider recorded in the snapshot manifest);
-- FRED `TB3MS` for the risk-free series;
-- Fama-French 3-factor + momentum data for exposures and diagnostics.
+- **A common shift of all forecasts cannot be hedged by changing weights, so it drops out of the
+  decision.** The penalty acts only through the cross-sectional dispersion of σ (Proposition 1). A box
+  "DRO" portfolio is therefore not robust to the one shift a fully invested book cannot escape.
+- **σ is symmetric.** It says the forecast is imprecise, not that it is too high. Penalizing μ by σ treats
+  a scale estimate as a location correction. If the scale is not aligned with the *signed* forecast error,
+  the penalty cannot improve the ranking (Proposition 2).
+- **The cap makes the optimizer a selector.** With 70 assets and a 5% cap, ~18 of the 21 held names sit at
+  the cap. The decision is a top-*k* choice whose reliability is governed by the gap between the *k*-th and
+  (*k*+1)-th score, not by the average IC (Proposition 3).
 
-Public data may omit closed funds. The project therefore makes **no survivorship-free claim** and **no stock-selection claim**. Details and the leakage audit are in [`docs/01_data_card.md`](docs/01_data_card.md).
+Measured on 179 monthly rebalances (2010–2024, 72 US ETFs):
 
-No raw data snapshots are included in this repository. `scripts/run_smoke.py` uses synthetic data only.
+| Diagnostic | Value | Reading |
+|---|---:|---|
+| Activation ratio A(1) | 0.516 [0.480, 0.554] | Penalty active |
+| Alignment corr(μ, σ) | −0.042 [−0.099, +0.014] | No stable directional relation |
+| Paired ΔIC at κ = 1 | +0.0106 [−0.0039, +0.0259] | Ranking unchanged |
+| Realized volatility, κ = 0 → 20 | 13.7% → 13.3% | Low-volatility tilt |
+| Mean net return, κ = 0 → 20 | 12.2% → 11.8% | Paid for proportionally |
+| Max drawdown, κ = 0 → 20 | −24.7% → −23.2% | Small, interval includes zero |
+| Annualized turnover, κ = 0 → 20 | 2.2× → 10.4× | The tilt is not free |
 
-### Early evidence (baseline + reduced DRO)
+The penalty changes the book without changing the quality of the ordering. What it does is tilt toward
+low-volatility assets, which lowers volatility and return together and leaves the Sharpe flat.
 
-The mandatory Ridge B0 walk-forward baseline was run on 2010–2024:
+### 2. Geometry: concentration penalties change reliability; ranking penalties do not
 
-- pooled OOS \(R^2\): **−0.019**
-- mean monthly rank IC: **0.013** (t = 0.56)
-- shuffled-target mean IC: **−0.004** (t = −0.48)
+The ellipsoidal ambiguity set charges concentration (κ‖diag(σ)w‖₂) rather than per-asset ranking
+(κ σᵀw). It is not invariant to a constant σ, and it targets the object that actually makes a capped
+portfolio fragile: how many names carry the book.
 
-This is a **null linear signal**. The G-R4 information audit also found no feature passing the 80% date-level rule, so LightGBM was not fitted.
-
-The reduced uncertainty-aware DRO experiment (Ridge B0 mean + 5-model bootstrap sigma) ran on 2010–2024, 179 months, net 10 bps:
-
-| Strategy | Net Sharpe | Max drawdown | CVaR95 |
+| Decision dispersion across resampled forecasts | κ = 0 | κ = 5 | κ = 20 |
 |---|---:|---:|---:|
-| M1_reduced | 0.816 | −24.18% | −8.31% |
-| B5_DRO_point | 0.798 | −24.28% | −8.44% |
-| B1_equal_weight | 0.673 | −26.61% | −9.76% |
+| Box (ranking penalty) | 0.116 | 0.114 [−0.007, +0.002] | not measured |
+| Ellipsoid (concentration penalty) | 0.116 | 0.108 [−0.014, −0.001] | 0.079 [−0.051, −0.022] |
 
-**Verdict: H1 fails, H2 passes its non-inferiority guardrail, H3 fails.** The DRO/CVaR optimizer beats 1/N, but the epistemic-uncertainty layer does not separate from B5, the zero-sigma comparator. B5 is identical to B3 (CVaR-only), so the DRO-vs-no-DRO comparison is uninformative; the relevant test is M1 versus B5. This is a clean negative result for the uncertainty hypothesis; it is not a claim of alpha. See [`experiments/dro_experiment.md`](experiments/dro_experiment.md) and the final memo [`docs/13_final_report.md`](docs/13_final_report.md).
+The ellipsoidal penalty cuts decision dispersion by roughly a third at a radius where the Sharpe
+difference is not distinguishable from zero. Selected-set overlap with the zero-radius book rises from
+0.80 to 0.91. That is the constructive result: **the geometry of the ambiguity set determines what the
+decision can learn; the radius does not.**
 
-The shuffled-target run collapses to zero, so the null is not an obvious leak. The ML layer cannot be assumed to add value. See [`experiments/baseline_benchmarks.md`](experiments/baseline_benchmarks.md).
+### 3. Power: the pre-registered gate could not resolve its own threshold
 
-### v2 attempt: stopped before the holdout
+The frozen H1 rule required the lower 90% bound of the relative max-drawdown improvement to exceed 20%.
+That is a conjunction of an economic threshold and a statistical one. At 179 months:
 
-A v2 pre-registration tested a stronger model: 19 features, LightGBM quantile regression, split-conformal calibration, and a non-degenerate trailing-volatility comparator. Development coverage was 0.899 (validation) and 0.859 (test), but the uncertainty signal passed only **65.4%** of date-level information tests — below the frozen 80% gate.
+- the minimum detectable effect for a 20% improvement is **24.1%**;
+- a true 20% improvement gives the test roughly **5% power**;
+- the observed effect is −0.1%.
 
-**The 2025–2026 holdout was not touched.** v2 stopped before the confirmatory test. See [`docs/15_v2_report.md`](docs/15_v2_report.md). This is the rigor layer working: a calibrated but uninformative uncertainty model was not promoted to a holdout claim.
+The verdict is unchanged under the published iid bootstrap and under stationary block bootstraps at 3, 6,
+12, and 24 months. The failure is not a resampling artifact; it is a specification problem. The same
+pattern — a gate that controls size and ignores power — stopped two subsequent attempts before the
+holdout.
 
-### v3 attempt: conditional tail risk, also stopped before holdout
+---
 
-v3 tested a different object — a conditional forecast of next-month absolute return, used as DRO sigma. It was well calibrated (mean sigma 4.29% vs realized 4.30%; top-vs-bottom decile spread 3.76 pp), but the **per-date information pass rate was 0.430**, below the frozen 80% gate. It also underperformed trailing volatility on development (Sharpe 0.783 vs 0.840).
+## What is actually built
 
-**The 2025–2026 holdout remains untouched.** See [`docs/17_v3_report.md`](docs/17_v3_report.md). Three pre-registered attempts, zero promoted to the holdout — the gates worked.
+| Layer | Implementation |
+|---|---|
+| Data | 72 point-in-time US-listed ETFs, 2000–2024; Yahoo adjusted total returns; FRED `TB3MS`; Ken French factors. Current-listed universe: no survivorship-free claim. |
+| Forecast | Monthly walk-forward Ridge on 13 lagged cross-sectional features; 60-month rolling window; one-month purge. |
+| Uncertainty | Date-block bootstrap of the fitted mean (five draws); discarded duplicates preserved. |
+| Optimizers | Box-DRO mean-CVaR and ellipsoidal-DRO mean-CVaR, both CVXPY/CLARABEL, long-only, sum-to-one, 5% cap, linear costs. Solver failure is fatal — no silent equal-weight fallback. |
+| Decision audit | Activation, alignment, decision divergence, bootstrap decision dispersion, boundary gap, score IC, top-*k* spread. |
+| Inference | Iid and stationary block bootstrap; minimum detectable effect; paired differences applied to both strategies. |
+| Rigor | Pre-registered H1–H3; targeted-shuffling falsification; date-blocked MI audit; block-aware null; preserved holdout; claim ledger. |
 
-### But the gate itself was underpowered
+---
 
-A synthetic power study tested the 80% date-level information gate. At 72 assets and 179 dates, it had **zero power** even at a 20% \(R^2\) signal; an iid pooled test detected the same signal. But the iid pooled test was too permissive: a **block-aware null** cut 20/21 apparent passes to **3/21**, and the v2/v3 sigma did not survive.
+## Why this is Decision Reliability, not another backtest
 
-That does **not** promote v1/v2/v3. The 80% gate was too strict; the iid pooled test was too permissive. The defensible gate is a block-aware pooled gate with a minimum effect size. An effect-size audit then finds the three block-aware survivors have IC intervals including zero, and trailing volatility dominates the conditional sigma. **No v4 is justified on this data.** The holdout remains untouched. See [`docs/18_gate_power_study.md`](docs/18_gate_power_study.md).
+A forecast is judged by accuracy. A decision is a map from a noisy estimate to an action, and its quality
+depends on where the estimate sits relative to the boundaries of the action region. This project makes the
+decision the unit of analysis:
+
+1. **It separates "the mechanism is absent" from "the test could not see it."** Activation, alignment, and
+   MDE are reported before any verdict.
+2. **It measures the decision, not the label.** A portfolio called "distributionally robust" is not
+   robust if its ambiguity set only reorders assets. That is a mathematical property, proved and then
+   measured.
+3. **It reports what the method actually does.** The box penalty is a volatility tilt. A direct volatility
+   tilt would very likely reproduce it; the paper says so and does not claim more.
+4. **It keeps the pre-registered result even when a better story is available.** H1/H3 fail, H2 passes,
+   the 2025–2026 holdout is untouched, and every post-hoc analysis is labelled as such.
+
+The reusable question is: *would a materially different decision have produced a materially better
+outcome, and could this design have detected it?* That question transfers to any financial ML system.
+
+---
+
+## Scope and non-claims
+
+- Methods study on 72 ETFs. **No** stock-selection claim, alpha claim, causal claim, or live-deployment
+  claim.
+- Current-listed universe: **no** survivorship-free claim.
+- The box result is about a box ambiguity set over the mean on this universe and period. It is **not** a
+  claim that robust optimization is useless, and **not** a claim about Wasserstein ambiguity sets.
+- The ellipsoidal variant is a diagnostic comparator, not a tuned strategy.
+- The decision-level audit, ellipsoidal comparator, block bootstrap, and power calculation are **post-hoc**
+  and labelled as such. The pre-registered tests are unchanged.
+- Not peer-reviewed. One external reviewer with an applied-mathematics / ML background commented; no
+  finance referee has reviewed it.
+
+---
+
+## Reproduce
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+python -m pip install -e ".[dev,ml,paper]"
+pytest -q
+ruff check .
+python scripts/run_smoke.py          # synthetic data only
+python scripts/reproduce_all.py      # tests, lint, verifier, paper build
+```
+
+Full rebuild from a vendor snapshot (requires `FRED_API_KEY` in `.env`):
+
+```bash
+python scripts/build_snapshot.py --force
+python scripts/check_data.py
+python scripts/run_baseline.py --raw data/raw --feature-set v1
+python scripts/run_information_audit.py --raw data/raw --feature-set v1
+python scripts/run_dro_experiment.py --raw data/raw_v2 --feature-set v1 --suffix _v1clean
+python scripts/analyze_dro_experiment.py --suffix _v1clean --raw data/raw_v2
+python scripts/run_decision_reliability_audit.py --raw data/raw_v2 --suffix _v1
+python scripts/analyze_decision_reliability.py --raw data/raw_v2 --suffix _v1
+python scripts/run_inference_stress.py --suffix _v1clean --raw data/raw_v2
+python scripts/build_paper.py
+python scripts/verify_results.py
+```
+
+Raw data snapshots are gitignored. Result-level reproduction uses the committed aggregates in
+`paper/published-results-clean/` and needs no vendor data.
 
 ---
 
@@ -150,188 +183,52 @@ That does **not** promote v1/v2/v3. The 80% gate was too strict; the iid pooled 
 
 ```
 epistemic-dro/
-├── README.md
-├── LICENSE                   # MIT (code only; data terms separate)
-├── .env.example              # FRED_API_KEY template; .env is gitignored
-├── pyproject.toml
-├── requirements.txt
-├── configs/
-│   └── base.yaml             # frozen v1.1-rigor configuration (2026-11-02)
-├── data/
-│   ├── README.md             # data access, schema, licensing
-│   ├── raw/                  # gitignored data snapshots
-│   └── processed/            # gitignored derived panels
-├── docs/
-│   ├── README.md             # documentation register
-│   ├── 00_project_charter.md
-│   ├── 01_data_card.md
-│   ├── 02_experiment_card.md
-│   ├── 03_model_card.md
-│   ├── 04_decision_log.md
-│   ├── 05_risk_register.md
-│   ├── 06_literature.md
-│   ├── 07_domain_overlay.md
-│   ├── 08_monitoring_plan.md
-│   ├── 09_deployment_runbook.md
-│   ├── 10_postmortem_template.md
-│   ├── 11_lessons_log.md
-│   ├── 12_research_rigor.md  # 12-model binding addendum (v1.1)
-│   ├── 13_final_report.md    # final memo: H1/H3 fail, H2 non-inferiority pass
-│   ├── 14_v2_preregistration.md # v2 conformal-quantile pre-registration
-│   ├── 15_v2_report.md       # v2 stopped before holdout
-│   ├── 16_v3_preregistration.md # v3 conditional tail-risk pre-registration
-│   ├── 17_v3_report.md       # v3 stopped before holdout
-│   ├── axiomatic_spec.md     # first-principles / Bayes-risk gate
-│   ├── data_dictionary.md    # schema, lineage, MI audit
-│   ├── pre_mortem.md         # falsification and kill criteria
-│   └── causal_dag.json       # Rung-1 causal classification
-├── experiments/
-│   ├── README.md             # ledger schema and baseline law
-│   ├── ledger.jsonl          # append-only run log
-│   ├── baseline_benchmarks.md
-│   └── dro_experiment.md     # reduced DRO result and verdict
-├── paper/
-│   ├── mini_paper.pdf        # 10-page working paper
-│   ├── linkedin_carousel.pdf # 7-slide native document post
-│   ├── linkedin_card.png     # 4:5 visual card
-│   ├── one_pager.pdf         # one-page leave-behind
-│   └── README.md             # publishing strategy and assets
-├── notebooks/                # exploration only
-├── results/                  # gitignored outputs
-├── scripts/
-│   ├── build_snapshot.py     # frozen ETF/FRED/FF snapshot builder
-│   ├── run_smoke.py          # synthetic-data smoke test
-│   ├── check_data.py         # schema/data-readiness checker
-│   ├── run_diagnostics.py    # G-R1/G-R7 noise-floor and tail diagnostics
-│   ├── run_baseline.py       # Ridge B0 walk-forward baseline
-│   ├── run_information_audit.py  # G-R4 MI audit
-│   ├── run_dro_experiment.py # reduced M1 vs B5/B3/B1
-│   ├── analyze_dro_experiment.py # paired bootstrap verdict
-│   ├── report_final.py       # cost sensitivity, stress, deflated Sharpe
-│   ├── run_v2_experiment.py  # quantile/conformal v2
-│   ├── run_v2_uncertainty_audit.py # G-R4v2 gate
-│   ├── run_v3_experiment.py  # conditional tail-risk v3
-│   ├── run_v3_sigma_audit.py # G-R4v3 gate
-│   └── profile_pipeline.py   # bottleneck profiling (G-R12)
 ├── src/epistemic_dro/
-│   ├── __init__.py
-│   ├── backtest.py           # walk-forward splits
-│   ├── baselines.py          # mandatory Ridge B0 baseline
-│   ├── config.py             # YAML loader
-│   ├── data.py               # snapshot loader + synthetic smoke panel
-│   ├── evaluation.py         # counter-metric gate
-│   ├── falsification.py      # target-shuffling harness
-│   ├── features.py           # ETF feature builder + targets
-│   ├── leakage.py            # lookahead / group / key guards
-│   ├── metrics.py            # Sharpe, CVaR, drawdown, turnover
-│   ├── models.py             # ensemble prediction + uncertainty
-│   ├── optimization.py       # box DRO + mean-CVaR
-│   └── report.py             # table formatting
-└── tests/
+│   ├── decision.py        # activation, alignment, decision dispersion, boundary gap
+│   ├── bootstrap.py       # stationary and moving-block resampling, MDE
+│   ├── inference.py       # paired bootstrap of Sharpe / MDD / CVaR differences
+│   ├── optimization.py    # box-DRO and ellipsoidal-DRO mean-CVaR
+│   ├── baselines.py       # mandatory Ridge B0
+│   ├── features.py        # point-in-time ETF features
+│   ├── falsification.py   # target-shuffling harness
+│   ├── leakage.py         # lookahead / group / key guards
+│   ├── metrics.py         # Sharpe, CVaR, drawdown, turnover
+│   └── evaluation.py      # counter-metric gate
+├── scripts/
+│   ├── run_decision_reliability_audit.py  # the κ × geometry panel
+│   ├── analyze_decision_reliability.py    # response curves, alignment split
+│   ├── run_inference_stress.py            # iid vs block bootstrap, MDE
+│   └── ...                                # snapshot, baseline, MI audit, v2/v3 stops
+├── docs/
+│   ├── 21_decision_reliability.md         # propositions and definitions
+│   ├── 13_final_report.md                 # pre-registered verdict and close
+│   └── ...                                # charter, data card, experiment card, decision log
+├── paper/
+│   ├── paper.typ / mini_paper.pdf         # v2: Robust to what?
+│   ├── archive/v1_holdout_untouched.typ   # v1 edition
+│   └── published-results-clean/           # staged aggregates
+└── tests/                                 # 135 tests
 ```
 
-The project's operating manual (`AGENTS.md`) is maintained locally and is **not committed**; committed rules live in [`docs/07_domain_overlay.md`](docs/07_domain_overlay.md). See [`docs/README.md`](docs/README.md) for the documentation register.
-
 ---
 
-## Quick start
+## Relationship to the rest of the portfolio
 
-```bash
-cd D:\quant-finance-ml\epistemic-dro
-python -m venv .venv
-.venv\Scripts\activate
-python -m pip install -e ".[dev,ml,paper]"
-pytest -q
-ruff check .
-python scripts/run_smoke.py
-```
+- [`robustfolio`](https://github.com/kira-ml/robustfolio) tests robust covariance and turnover-aware
+  allocation on the same class of universe under a frozen protocol. This project isolates the
+  **uncertainty layer** and asks whether it changes the decision.
+- **Two nulls, one evaluation problem** — the synthesis essay connecting the two results.
 
-**Result-level reproduction (uses committed aggregates; no vendor data required):**
-
-```bash
-python scripts/reproduce_all.py
-```
-
-**Snapshot rebuild (requires `FRED_API_KEY` in `.env`):**
-
-```bash
-python scripts/build_snapshot.py --force
-python scripts/check_data.py
-python scripts/run_diagnostics.py
-python scripts/run_baseline.py
-python scripts/run_information_audit.py
-python scripts/run_dro_experiment.py
-python scripts/analyze_dro_experiment.py
-python scripts/report_final.py
-python scripts/build_paper.py
-python scripts/verify_results.py
-```
-
-The smoke test uses **synthetic data**. The snapshot and baseline scripts use the real frozen data and write to `data/raw/` and `results/tables/` (both gitignored). The B0 baseline is a null result; do not cite it as a strategy result.
-
----
-
-## Evaluation protocol (summary)
-
-1. **Walk-forward only.** No random train/test splits. Purge and embargo around the test window.
-2. **Point-in-time features.** An ETF is eligible only at or after its inception date. Prices, returns, and universe eligibility are as-of the decision date. ETF metadata is not treated as point-in-time unless a historical series exists.
-3. **Net of costs.** 10 bps one-way baseline; sensitivity at 5, 20, and 50 bps.
-4. **Primary metric.** Net Sharpe. Max drawdown and CVaR95 are guardrails.
-5. **Uncertainty.** Bootstrap intervals; deflated Sharpe ratio to account for multiple trials.
-6. **Ablation.** Show which component — uncertainty, DRO, CVaR — drives the result.
-7. **No test-set reuse.** The final holdout is touched once; any reuse is disclosed.
-
-The frozen details belong in [`docs/02_experiment_card.md`](docs/02_experiment_card.md), not in this README.
-
----
-
-## Research rigor (v1.1)
-
-The project is built against the 12 foundational mental models, not just a backtest checklist. The binding addendum is [`docs/12_research_rigor.md`](docs/12_research_rigor.md). Its main gates:
-
-- **First principles:** an [axiomatic specification](docs/axiomatic_spec.md) with a Bayes-risk/noise-floor estimate before model code.
-- **Inversion:** a target-shuffling harness (`src/epistemic_dro/falsification.py`) and a [pre-mortem](docs/pre_mortem.md) with explicit kill criteria.
-- **Parsimony:** a mandatory Ridge B0 baseline (`src/epistemic_dro/baselines.py`); LightGBM must beat it with a Diebold-Mariano test at \(p < 0.01\).
-- **Information:** a mutual-information audit with a permutation null ([data dictionary](docs/data_dictionary.md)).
-- **Goodhart:** a [counter-metric gate](src/epistemic_dro/evaluation.py) that requires net Sharpe, max drawdown, and CVaR95 to pass together.
-- **Causality:** a [Rung-1 classification](docs/causal_dag.json); no interventional or causal claim.
-- **Fat tails:** a Pareto tail diagnostic; robust loss if \(\alpha < 4\).
-- **Search discipline:** Bayesian optimization over frozen bounds, with every trial in [`experiments/ledger.jsonl`](experiments/ledger.jsonl).
-- **Bottlenecks:** `scripts/profile_pipeline.py` before optimizing any component.
-
-The gates are blocking for a confirmatory claim. A negative result that passes them is a successful project; a positive-looking result that fails them is not.
-
----
-
-## Deliverables
-
-- Reproducible Python package and tests.
-- Walk-forward results table and figures.
-- `docs/03_model_card.md` and `docs/01_data_card.md`.
-- Rigor artifacts: axiomatic spec, data dictionary, pre-mortem, causal classification, experiment ledger.
-- Decision memo with limitations and a clear answer to H1–H3.
-- No claim of live readiness.
-
----
-
-## Limitations
-
-- CVaR is scenario-dependent; historical scenarios may understate tail risk.
-- DRO protects against a chosen ambiguity set, not against model misspecification outside it.
-- A 4-week backtest cannot validate deployment.
-- Multiple testing can produce apparent improvements; the deflated Sharpe ratio and a frozen protocol are mitigations, not guarantees.
-- The ETF universe is narrower and less dispersed than a stock universe; statistical power is limited.
-- Public ETF data may omit closed funds, so the results are not survivorship-free.
-- ETF metadata (expense ratio, yield) may be a current snapshot rather than a point-in-time series.
-- The reduced M1 uses a bootstrap Ridge uncertainty proxy, not the original LightGBM ensemble; H1/H3 are not supported by this test.
+Both are instances of the same professional question: *when should a quantitative decision be trusted, and
+how would we know?*
 
 ---
 
 ## License and data
 
-Code license: **MIT** (see [`LICENSE`](LICENSE)). Paper text and figures: **CC BY 4.0** (see [`paper/LICENSE`](paper/LICENSE)). Third-party data are **not** distributed and remain subject to their provider terms. See [`data/README.md`](data/README.md).
-
----
+Code: **MIT** ([`LICENSE`](LICENSE)). Paper text and figures: **CC BY 4.0**
+([`paper/LICENSE`](paper/LICENSE)). Third-party data are not distributed and remain subject to provider
+terms. See [`data/README.md`](data/README.md).
 
 ## Contact
 

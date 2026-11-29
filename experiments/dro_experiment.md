@@ -5,6 +5,12 @@
 **Data:** frozen snapshot 2026-11-02 (72 ETFs; 2010-01 .. 2024-11; 179 rebalances)
 **Decision record:** `DEC-20261102-006` (G-R4 null), `DEC-20261102-007` (this result)
 
+> **Correction (2026-11-28):** the paper now uses the clean `_v1clean` run:
+> 13 features, `raw_v2`, drifted weights, duplicate-preserving bootstrap.
+> M1 0.8072, B5 0.8019, B1 0.6717; H1/H3 fail, H2 passes; H1 relative MDD
+> −0.13% [−2.29%, +4.18%]; the CVaR interval includes zero. The numbers below are
+> the pre-correction run and are retained as the audit record.
+
 ---
 
 ## 1. Question

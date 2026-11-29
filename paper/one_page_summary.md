@@ -1,37 +1,60 @@
-# One-page summary — Epistemic-Aware DRO
+# One-page summary — Robust to what?
 
-**Question:** Does an epistemic-uncertainty layer improve the tail-risk / return trade-off of a distributionally robust mean-CVaR portfolio, net of costs, out-of-sample?
+**Question:** Can an uncertainty-aware mean-CVaR optimizer produce a more reliable portfolio decision, and
+does changing the decision improve the outcome?
 
-**Answer:** No — not detectably in the completed v1 test; v2 and v3 were stopped before the holdout.
+**Answer:** The penalty was active but carried no directional information. It changed 5.7% of the book per
+month without improving the decision-relevant ranking; what it did was tilt toward low-volatility assets.
+The pre-registered tail test failed, and its own 20% threshold had roughly 5% power.
 
-| Attempt | Object of uncertainty | Outcome |
-|---|---|---|
-| **v1** | Epistemic uncertainty (Ridge mean + bootstrap sigma) | **H1/H3 fail, H2 non-inferiority pass.** 0.4% relative MDD improvement; CVaR CI includes zero; Sharpe non-inferior. |
-| **v2** | Conformalized LightGBM return quantiles | **Stopped before holdout.** Coverage 89.9% / 85.9%, but information gate 65.4% < 80%. |
-| **v3** | Conditional tail-risk forecast (absolute return) | **Stopped before holdout.** Calibration 4.29% vs 4.30%, decile spread 3.76 pp, but gate 43.0% < 80%; underperformed trailing volatility. |
+| Result | Value |
+|---|---|
+| Activation ratio at the frozen radius | 0.516 [0.480, 0.554] |
+| Book changed per month | 5.7% (22.4% at κ = 5) |
+| Alignment corr(μ, σ) | −0.042 [−0.099, +0.014] |
+| Paired ΔIC at κ = 1 | +0.0106 [−0.0039, +0.0259] |
+| Realized volatility, κ = 0 → 20 | 13.7% → 13.3% |
+| Mean net return, κ = 0 → 20 | 12.2% → 11.8% |
+| Decision dispersion, ellipsoid κ = 0 → 20 | 0.116 → 0.079 [−0.051, −0.022] |
+| Effect needed for the 20% H1 rule (80% power) | 24.1% |
 
-**What was tested**
+**Pre-registered verdict (unchanged)**
 
-- 72 liquid US ETFs, point-in-time, 2010–2024 development.
-- v1: 13 frozen lagged features; v2/v3: the same 13 plus six derived features (19 total). Monthly walk-forward; 60-month train, 12-month validation, 1-month purge.
-- Long-only, sum=1, 5% cap, 10 bps one-way costs; net Sharpe primary; MDD and CVaR95 guardrails.
-- Mandatory Ridge B0; date-blocked information audit; target-shuffling test; counter-metric gate.
+| Test | Verdict |
+|---|---|
+| H1 tail improvement | FAIL — relative MDD −0.1%, 90% CI [−2.3%, +4.2%] |
+| H2 Sharpe non-inferiority | PASS — difference +0.005, 90% CI [−0.015, +0.025] |
+| H3 uncertainty ablation | FAIL — within noise |
 
-**Key finding**
+**The three findings**
 
-Calibration is not information. A model can be well calibrated, show a clean decile spread, and still fail a stability gate. The binding constraint is the weak conditional mean and the instability of the uncertainty signal — not the optimizer.
+1. **Direction.** A box ambiguity set is invariant to a common shift of all forecasts, so for a fully
+   invested long-only book the penalty acts only through the cross-sectional dispersion of the scale. A
+   symmetric scale says "imprecise", not "too high". Alignment is indistinguishable from zero and the
+   ranking does not improve. The radius is a volatility tilt.
+2. **Geometry.** An ellipsoidal set charges concentration rather than per-asset ranking. It cuts decision
+   dispersion from 0.116 to 0.079 at κ = 20 (90% interval [−0.051, −0.022]) with a Sharpe difference of
+   −0.016 [−0.061, +0.024]. Geometry, not radius, governs reliability.
+3. **Power.** The frozen H1 rule required the lower 90% bound of the relative MDD improvement to exceed
+   20%. A true 20% effect had roughly 5% power. The verdicts are identical under iid and block bootstraps
+   at 3/6/12/24 months, so the failure is a specification problem, not a resampling artifact.
 
 **What would change the answer**
 
-A new pre-registration with a feature set that survives an information audit, an uncertainty model with a stable pre-holdout signal, a non-degenerate comparator, and an untouched holdout. Not a feature search on the same data.
+A directional uncertainty signal (one that predicts the sign, not only the magnitude, of forecast error),
+a geometry matched to the constraint set, a decision-level endpoint with declared power, and separated
+economic and statistical thresholds. Not a feature search on the same data.
 
 **Artifacts**
 
 - Paper: `paper/mini_paper.pdf`
 - Code: `github.com/kira-ml/epistemic-dro`
 - License: paper text and figures **CC BY 4.0**; code **MIT**.
-- Frozen protocols, gates, and experiment ledger in the repository.
 
 **Disclosure**
 
-Working paper. Not investment advice. No alpha claim. No live deployment. The ETF universe is current-listed, so results are not survivorship-free. v1 is a reduced M1 (Ridge + bootstrap sigma), not the original LightGBM ensemble. v2/v3 never reached the holdout.
+Working paper, not peer-reviewed, not investment advice. No alpha, stock-selection, survivorship-free,
+causal, or live-deployment claim. The ETF universe is current-listed, so results are not survivorship-free.
+v1 is a reduced M1 (Ridge mean + bootstrap sigma). The decision-level audit, the ellipsoidal comparator,
+the block bootstrap, and the power calculation are post-hoc and labelled as such. The 2025–2026 holdout was
+never run.

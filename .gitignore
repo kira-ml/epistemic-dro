@@ -32,6 +32,7 @@ data/processed/*
 !data/processed/.gitkeep
 *.parquet
 !paper/published-results/*.parquet
+!paper/published-results-clean/*.parquet
 *.feather
 *.pkl
 *.joblib

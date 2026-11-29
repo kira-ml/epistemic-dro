@@ -1,0 +1,62 @@
+{
+  "M1_reduced": {
+    "net_sharpe": 0.8071622179382785,
+    "max_drawdown": -0.24700929390959614,
+    "cvar95": -0.08352976499792303,
+    "sortino": 1.1551880657349998,
+    "calmar": 0.48056409029897806,
+    "months": 179,
+    "mean_net_return": 0.010166491455682027,
+    "annualized_net_return": 0.11870379662305797,
+    "annualized_turnover": 2.410119536489279,
+    "annualized_cost_drag": 0.002410119536489279,
+    "mean_n_assets": 70.37988826815642,
+    "mean_sigma": 0.006506576688181953,
+    "mean_mu": 0.007851579376304768
+  },
+  "B5_DRO_point": {
+    "net_sharpe": 0.8019251206719108,
+    "max_drawdown": -0.24668575416078486,
+    "cvar95": -0.08400764248376599,
+    "sortino": 1.143497748900559,
+    "calmar": 0.4800805346431015,
+    "months": 179,
+    "mean_net_return": 0.01015420612201577,
+    "annualized_net_return": 0.11842902874634631,
+    "annualized_turnover": 2.230656323626013,
+    "annualized_cost_drag": 0.0022306563236260263,
+    "mean_n_assets": 70.37988826815642,
+    "mean_sigma": 1.0000000000000002e-06,
+    "mean_mu": 0.007851579376304768
+  },
+  "B3_CVaR": {
+    "net_sharpe": 0.8019251206719358,
+    "max_drawdown": -0.24668575416078453,
+    "cvar95": -0.08400764248376637,
+    "sortino": 1.143497748900584,
+    "calmar": 0.480080534643113,
+    "months": 179,
+    "mean_net_return": 0.010154206122015945,
+    "annualized_net_return": 0.11842902874634897,
+    "annualized_turnover": 2.2306563236257553,
+    "annualized_cost_drag": 0.002230656323625714,
+    "mean_n_assets": 70.37988826815642,
+    "mean_sigma": 1.0000000000000002e-06,
+    "mean_mu": 0.007851579376304768
+  },
+  "B1_equal_weight": {
+    "net_sharpe": 0.6716994206155718,
+    "max_drawdown": -0.26615469657726576,
+    "cvar95": -0.09757694175102906,
+    "sortino": 0.9371248786126244,
+    "calmar": 0.41933090275795026,
+    "months": 179,
+    "mean_net_return": 0.0099174760573231,
+    "annualized_net_return": 0.11160688918901318,
+    "annualized_turnover": 0.3607135770046327,
+    "annualized_cost_drag": 0.00036071357700463713,
+    "mean_n_assets": 70.37988826815642,
+    "mean_sigma": 1.0000000000000002e-06,
+    "mean_mu": 0.007851579376304768
+  }
+}

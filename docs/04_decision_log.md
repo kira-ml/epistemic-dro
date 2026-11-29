@@ -379,3 +379,76 @@ At 72 assets, the per-date MI pass rate at \(\beta=0.5\) is 39.7%, below the 80%
 | 2026-11-02 | `EXP-DRO-2026-11-01` | G-R4 null; LightGBM not fitted; reduced M1 uses Ridge B0 + bootstrap ensemble `sigma` | No feature passed the 80% information rule; complexity is not justified (DEC-20261102-006). Primary metric, splits, constraints, costs, and universe unchanged | Ken Ira Talingting (owner) |
 | 2026-11-02 | `EXP-DRO-2026-11-01` | Reduced DRO experiment run; H1/H3 fail, H2 passes; negative result recorded | Pre-registered reduced test completed (DEC-20261102-007). No post-hoc tuning; no capacity added | Ken Ira Talingting (owner) |
 | 2026-11-02 | `EXP-DRO-2026-11-01` | Final report added (`docs/13_final_report.md`); cost sensitivity, stress windows, deflated Sharpe recorded; project closed | Complete the reporting obligations without changing the protocol or claim (DEC-20261102-008) | Ken Ira Talingting (owner) |
+
+
+---
+
+## DEC-20261129-001 - Decision-reliability reframing (v2.0)
+
+**Decision:** Keep the frozen v1 protocol and its verdict. Reframe the public contribution around the *decision* rather than the forecast, and add a post-hoc decision-level audit. The pre-registered tests H1/H2/H3 are unchanged; the new material is labelled post-hoc wherever it appears.
+
+**Rationale:** A negative portfolio result admits two readings: the mechanism is absent, or the experiment could not see it. The v1 report could not distinguish them. The audit does.
+
+**Evidence:** `docs/21_decision_reliability.md` (Propositions 1-3); `scripts/run_decision_reliability_audit.py`; `scripts/analyze_decision_reliability.py`.
+
+**Claim scope:** unchanged. Methods study; no alpha, stock-selection, causal, or deployment claim.
+
+**Review:** 2026-12-06 or at the next external review.
+
+---
+
+## DEC-20261129-002 - Decision-level audit: the penalty is active and directionally uninformative
+
+**Decision:** Record the box ambiguity radius as *active but not informative*. Do not claim that the v1 null was an artifact of an inactive radius; do not claim that the penalty degraded the ranking.
+
+**Evidence (179 months, 2010-2024, 13 features, five date-block bootstrap draws):**
+
+| Quantity | Estimate | 90% block interval |
+|---|---:|---|
+| Activation ratio A(1) | 0.516 | [0.480, 0.554] |
+| Decision divergence at kappa=1 | 5.74% | - |
+| Alignment corr(mu, sigma) | -0.042 | [-0.099, +0.014] |
+| Paired delta-IC at kappa=1 | +0.0106 | [-0.0039, +0.0259] |
+| Paired delta-IC at kappa=5 | +0.0097 | [-0.0213, +0.0419] |
+| Decision-dispersion change at kappa=1 (box) | -0.0024 | [-0.0069, +0.0022] |
+| Decision-dispersion change at kappa=20 (ellipsoid) | -0.0371 | [-0.0510, -0.0224] |
+
+Realized volatility falls from 13.71% to 13.34% and mean net return from 12.19% to 11.76% as kappa rises from 0 to 20. The box penalty is a low-volatility tilt, not an information channel. The ellipsoidal concentration penalty reduces decision dispersion with an interval excluding zero.
+
+**Interpretation:** The decision-level result is a null, not a degradation. The signed prediction of Proposition 2 has the predicted sign (Spearman -0.08) and is not detectable. No pre-registered verdict changes.
+
+**Review:** 2026-12-06.
+
+---
+
+## DEC-20261129-003 - Inference stress: the verdicts are stable, and the H1 rule is mis-specified
+
+**Decision:** Report the H1 result under an iid bootstrap and under stationary block bootstraps at 3, 6, 12, and 24 months. Keep the verdict. Add the minimum detectable effect and record that the pre-registered conjunction has about 5% power at its own 20% threshold.
+
+**Evidence:** `results/tables/inference_stress_v1clean.json` (staged in `paper/published-results-clean/`). The H1, H2, and H3 verdicts are identical under all five schemes. The MDE for a 20% relative MDD improvement is 24.1% at a mean block of 6; the observed effect is -0.1%.
+
+**Interpretation:** The failure is a specification problem, not a resampling artifact. A rule that requires the lower confidence bound to clear an economic threshold is a different and much stricter test than "is the effect economically large?". This is a design defect of the v1 protocol, recorded rather than repaired retroactively.
+
+**Review:** 2026-12-06.
+
+---
+
+## DEC-20261129-004 - Ellipsoidal comparator added; no strategy claim
+
+**Decision:** Add an ellipsoidal ambiguity set as a diagnostic comparator. Report its decision dispersion and its Sharpe with intervals. Do not select a radius from the results and do not present it as a strategy.
+
+**Rationale:** Proposition 1 shows that a box penalty is invariant to the common component of the forecast error. The ellipsoid is the geometry that matches a fully invested long-only constraint, because it charges concentration. Comparing the two is a structural test, not a model search.
+
+**Constraint:** the radius grid is fixed in advance; no tuning; the Sharpe is reported with an interval and is not claimed as an improvement.
+
+**Review:** 2026-12-06.
+
+---
+
+## DEC-20261129-005 - Publication: v2.0.0; the v1 edition is archived
+
+**Decision:** Publish v2.0.0 with the paper *Robust to what? Direction and power in uncertainty-aware portfolio decisions*. Archive the v1 edition at `paper/archive/v1_holdout_untouched.typ` and its numbers at `paper/archive/v1_numbers.typ`. The v1.0.1 and v1.1.0 releases remain valid records of the earlier framing.
+
+**Claim scope:** unchanged. The 2025-2026 holdout remains untouched; no holdout command was run.
+
+**Review:** 2026-12-06.

@@ -51,11 +51,7 @@ def _fixture(
     )
 
     universe = pd.DataFrame(
-        [
-            {"date": date, "ticker": ticker, "eligible": True}
-            for date in dates
-            for ticker in tickers
-        ]
+        [{"date": date, "ticker": ticker, "eligible": True} for date in dates for ticker in tickers]
     )
 
     metadata = pd.DataFrame(
@@ -138,11 +134,29 @@ def test_build_features_raw_momentum_matches_price_change() -> None:
     position = 40
     date = ticker_prices.loc[position, "date"]
     expected = (
-        ticker_prices.loc[position, "adj_close"]
-        / ticker_prices.loc[position - 1, "adj_close"]
+        ticker_prices.loc[position, "adj_close"] / ticker_prices.loc[position - 1, "adj_close"]
         - 1.0
     )
     assert features.loc[(date, ticker), "mom_1m"] == pytest.approx(expected)
+
+
+def test_v1_feature_set_has_thirteen_columns_and_current_has_nineteen() -> None:
+    prices, metadata, universe, factors, _ = _fixture()
+    v1 = build_features(prices, metadata, universe, factors, FeatureSpec(include_derived=False))
+    current = build_features(prices, metadata, universe, factors, FeatureSpec(include_derived=True))
+
+    derived = {
+        "downside_vol_12m",
+        "skew_12m",
+        "worst_1m_12m",
+        "vol_ratio_3_12",
+        "volume_shock_1m",
+        "corr_market_36m",
+    }
+    assert len(v1.columns) == 13
+    assert len(current.columns) == 19
+    assert derived.isdisjoint(v1.columns)
+    assert derived <= set(current.columns)
 
 
 def test_build_targets_aligns_next_month_excess_return() -> None:

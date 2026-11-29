@@ -11,7 +11,25 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-__all__ = ["ModelPrediction", "predict_ensemble"]
+__all__ = ["ModelPrediction", "bootstrap_date_sample", "predict_ensemble"]
+
+
+def bootstrap_date_sample(
+    train: pd.DataFrame,
+    sampled_dates,
+) -> pd.DataFrame:
+    """Concatenate the full cross-section for every sampled date.
+
+    A date-block bootstrap must preserve duplicate dates: drawing a date twice
+    means its rows count twice. Selecting rows with ``.isin(sampled)`` would
+    collapse the duplicates and silently turn the bootstrap into a subsample.
+    """
+    if not isinstance(train.index, pd.MultiIndex) or "date" not in train.index.names:
+        raise ValueError("train must be indexed by (date, ticker)")
+    blocks = [train.xs(date, level="date") for date in sampled_dates]
+    if not blocks:
+        raise ValueError("sampled_dates is empty")
+    return pd.concat(blocks, ignore_index=True)
 
 
 @dataclass(frozen=True)
