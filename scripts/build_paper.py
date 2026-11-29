@@ -101,6 +101,7 @@ def _decision_block() -> list[str]:
     analysis = _load("decision_reliability_analysis.json")
     response = analysis["kappa_response"]
     split = analysis["alignment_split"]
+    tilt = _load("volatility_tilt_check.json")
 
     def change(geometry: str, kappa: str, field: str) -> float:
         return _get(response, geometry, kappa, field)
@@ -145,9 +146,11 @@ def _decision_block() -> list[str]:
         "stable_h2": 1.0 if stable.get("H2_pass") else 0.0,
         "stable_h3": 1.0 if stable.get("H3_pass") else 0.0,
         "vol0": realized_vol.get("0", float("nan")),
+        "vol1": realized_vol.get("1", float("nan")),
         "vol5": realized_vol.get("5", float("nan")),
         "vol20": realized_vol.get("20", float("nan")),
         "ret0": realized_mean.get("0", float("nan")),
+        "ret1": realized_mean.get("1", float("nan")),
         "ret5": realized_mean.get("5", float("nan")),
         "ret20": realized_mean.get("20", float("nan")),
         "corr_dic_align": _get(split, "correlation_delta_ic_alignment"),
@@ -157,6 +160,8 @@ def _decision_block() -> list[str]:
         "split_dates_neg": _get(split, "negative_alignment", "dates"),
         "split_dates_pos": _get(split, "positive_alignment", "dates"),
         "mdd0": cell("box", "0", "max_drawdown"),
+        "cvar0": cell("box", "0", "cvar95"),
+        "cvar1": cell("box", "1", "cvar95"),
         "mdd1": cell("box", "1", "max_drawdown"),
         "mdd5": cell("box", "5", "max_drawdown"),
         "mdd20": cell("box", "20", "max_drawdown"),
@@ -170,6 +175,27 @@ def _decision_block() -> list[str]:
         "ell_sharpe_diff20": change("ellipsoid", "20", "sharpe_diff"),
         "ell_sharpe_diff20_lo": change("ellipsoid", "20", "sharpe_low"),
         "ell_sharpe_diff20_hi": change("ellipsoid", "20", "sharpe_high"),
+        "corr_sigma_vol": _get(tilt, "alignment_sigma_trailing_vol", "mean"),
+        "corr_sigma_vol_lo": _get(tilt, "alignment_sigma_trailing_vol", "low"),
+        "corr_sigma_vol_hi": _get(tilt, "alignment_sigma_trailing_vol", "high"),
+        "tilt_sharpe": _get(tilt, "summary", "tilt", "net_sharpe"),
+        "tilt_mdd": _get(tilt, "summary", "tilt", "max_drawdown"),
+        "tilt_cvar": _get(tilt, "summary", "tilt", "cvar95"),
+        "tilt_turn": _get(tilt, "summary", "tilt", "annualized_turnover"),
+        "tilt_div": _get(tilt, "summary", "tilt", "divergence"),
+        "tilt_ic": _get(tilt, "summary", "tilt", "score_ic", "mean"),
+        "tilt_dic": _get(tilt, "ic_difference", "tilt_minus_base", "mean"),
+        "tilt_dic_lo": _get(tilt, "ic_difference", "tilt_minus_base", "low"),
+        "tilt_dic_hi": _get(tilt, "ic_difference", "tilt_minus_base", "high"),
+        "epi_minus_tilt_ic": _get(tilt, "ic_difference", "epistemic_minus_tilt", "mean"),
+        "epi_minus_tilt_ic_lo": _get(tilt, "ic_difference", "epistemic_minus_tilt", "low"),
+        "epi_minus_tilt_ic_hi": _get(tilt, "ic_difference", "epistemic_minus_tilt", "high"),
+        "epi_vs_tilt_sharpe": _get(tilt, "paired", "epistemic_vs_tilt", "sharpe_diff_point"),
+        "epi_vs_tilt_sharpe_lo": _get(tilt, "paired", "epistemic_vs_tilt", "sharpe_diff_low"),
+        "epi_vs_tilt_sharpe_hi": _get(tilt, "paired", "epistemic_vs_tilt", "sharpe_diff_high"),
+        "epi_vs_tilt_mdd": _get(tilt, "paired", "epistemic_vs_tilt", "mdd_diff_point"),
+        "epi_vs_tilt_mdd_lo": _get(tilt, "paired", "epistemic_vs_tilt", "mdd_diff_low"),
+        "epi_vs_tilt_mdd_hi": _get(tilt, "paired", "epistemic_vs_tilt", "mdd_diff_high"),
     }
     for kappa, suffix in (("1", "1"), ("5", "5")):
         fields[f"dstab{suffix}"] = change("box", kappa, "stability_change")

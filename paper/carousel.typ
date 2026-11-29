@@ -117,9 +117,9 @@
   [10], [#fmt(dec.ic10, 4)], [#fmt(dec.dic10, 4)],
 )
 #v(10pt)
-#text(size: 11pt, fill: muted)[What the radius does is tilt toward low volatility: realized vol #pct(dec.vol0, 1) → #pct(dec.vol20, 1); mean net return #pct(dec.ret0, 1) → #pct(dec.ret20, 1); Sharpe flat.]
+#text(size: 11pt, fill: muted)[What the radius does is tilt toward low volatility: realized vol #pct(dec.vol0, 1) → #pct(dec.vol20, 1); mean net return #pct(dec.ret0, 1) → #pct(dec.ret20, 1); Sharpe flat. A rescaled trailing-volatility tilt matches that portfolio profile with less turnover (#fmt(dec.tilt_turn, 2) vs #fmt(dec.turn1, 2)).]
 #v(10pt)
-#text(size: 13pt, fill: accent, weight: "bold")[A volatility tilt, not an information channel.]
+#text(size: 13pt, fill: accent, weight: "bold")[A tilt that a model-free scale reproduces.]
 #footer
 
 #pagebreak()

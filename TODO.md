@@ -15,7 +15,9 @@
 - [x] Paper v2 (*Robust to what?*), README, decision log, final-report addendum, project state.
 - [x] Verifier extended to the new artifacts; 79/79 checks pass.
 - [x] v1 edition archived at `paper/archive/v1_holdout_untouched.typ`.
-- [ ] Direct trailing-volatility tilt comparator (the one open technical question).
+- [x] Direct trailing-volatility tilt comparator (`run_volatility_tilt_check.py`): matched portfolio
+      profile, lower turnover; the bootstrap scale is not merely volatility (correlation 0.478) but its
+      ranking edge is not distinguishable from zero.
 - [ ] Tag `v2.0.0`, publish the GitHub release, refresh the one-pager and carousel.
 
 

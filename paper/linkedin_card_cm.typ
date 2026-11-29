@@ -71,9 +71,9 @@
 #v(1.6mm)
 #finding-box(
   "2  What the radius did",
-  "A volatility tilt",
+  "A tilt a simpler scale reproduces",
   [vol #pct(dec.vol0, 1) → #pct(dec.vol20, 1) · return #pct(dec.ret0, 1) → #pct(dec.ret20, 1) #linebreak()
-  Sharpe flat. #pct(dec.div1, 1) of the book changed every month.],
+  Trailing vol matches the profile with less turnover (#fmt(dec.tilt_turn, 2) vs #fmt(dec.turn1, 2)).],
   gold,
 )
 

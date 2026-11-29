@@ -14,6 +14,7 @@
 }
 #let pct(x, digits) = fmt(x * 100, digits) + "%"
 #let ci(low, high, digits) = "[" + fmt(low, digits) + ", " + fmt(high, digits) + "]"
+#let pct_ci(low, high, digits) = "[" + pct(low, digits) + ", " + pct(high, digits) + "]"
 #let flag(x) = if x >= 0.5 { "stable" } else { "scheme-dependent" }
 
 #set document(
@@ -113,11 +114,15 @@
   carries no information about the *sign* of the forecast error. We prove the invariance and the symmetry
   result. The v1 penalty is active — activation ratio #fmt(dec.A1, 2), changing #pct(dec.div1, 1) of the
   book per month — but the decision-relevant rank IC is flat in the radius, and the cross-sectional
-  alignment between the forecast and its scale is #fmt(dec.align, 3), indistinguishable from zero. What the
-  radius does do is tilt the book toward low-volatility assets: realized volatility falls from
-  #pct(dec.vol0, 1) to #pct(dec.vol20, 1) while mean net return falls from #pct(dec.ret0, 1) to
-  #pct(dec.ret20, 1), leaving the Sharpe flat. The penalty is a volatility tilt, not an information
-  channel.
+  alignment between the forecast and its scale is #fmt(dec.align, 3), indistinguishable from zero. At the
+  portfolio level it behaves like a low-volatility tilt: realized volatility falls from #pct(dec.vol0, 1)
+  to #pct(dec.vol20, 1) while mean net return falls from #pct(dec.ret0, 1) to #pct(dec.ret20, 1), leaving
+  the Sharpe flat. A matched trailing-volatility tilt reproduces that profile (Sharpe
+  #fmt(dec.tilt_sharpe, 2), max drawdown #pct(dec.tilt_mdd, 1), CVaR #pct(dec.tilt_cvar, 2)) with less
+  turnover, and the epistemic scale is only moderately related to volatility
+  (#fmt(dec.corr_sigma_vol, 2) [#fmt(dec.corr_sigma_vol_lo, 2), #fmt(dec.corr_sigma_vol_hi, 2)]). Its
+  ranking point estimate is larger than the tilt's, but the difference is not distinguishable from zero.
+  The extra complexity bought decision churn, not decision quality.
 
   *Geometry.* An ellipsoidal ambiguity set charges concentration rather than per-asset ranking, is not
   invariant to a constant scale, and cuts decision dispersion across resampled forecasts from
@@ -473,9 +478,9 @@ improve the set the optimizer actually holds.
 
 == What the radius actually does
 
-If the penalty does not change the ranking, why do the tail metrics improve at large radii? Because the
-scale is a volatility proxy, and subtracting it tilts the book toward low-volatility assets. That is a
-well-known risk-reduction trade, and it is visible in the realized moments.
+If the penalty does not change the ranking, why do the tail metrics improve at large radii? Because
+subtracting a scale that is correlated with volatility tilts the book toward low-volatility assets. That is
+a well-known risk-reduction trade, and it is visible in the realized moments.
 
 #figure(
   table(
@@ -487,7 +492,7 @@ well-known risk-reduction trade, and it is visible in the realized moments.
     table.header([*$kappa$*], [*Realized vol*], [*Mean net return*], [*Net Sharpe*], [*Max DD*], [*Turnover*]),
     table.hline(stroke: 0.4pt),
     [0], [#pct(dec.vol0, 1)], [#pct(dec.ret0, 1)], [#fmt(dec.sharpe0, 3)], [#pct(dec.mdd0, 1)], [#fmt(dec.turn0, 2)],
-    [1], [—], [—], [#fmt(dec.sharpe1, 3)], [#pct(dec.mdd1, 1)], [#fmt(dec.turn1, 2)],
+    [1], [#pct(dec.vol1, 1)], [#pct(dec.ret1, 1)], [#fmt(dec.sharpe1, 3)], [#pct(dec.mdd1, 1)], [#fmt(dec.turn1, 2)],
     [5], [#pct(dec.vol5, 1)], [#pct(dec.ret5, 1)], [#fmt(dec.sharpe5, 3)], [#pct(dec.mdd5, 1)], [#fmt(dec.turn5, 2)],
     [20], [#pct(dec.vol20, 1)], [#pct(dec.ret20, 1)], [#fmt(dec.sharpe20, 3)], [#pct(dec.mdd20, 1)], [#fmt(dec.turn20, 2)],
     table.hline(stroke: 0.8pt),
@@ -497,10 +502,47 @@ well-known risk-reduction trade, and it is visible in the realized moments.
 
 Realized volatility falls from #pct(dec.vol0, 1) to #pct(dec.vol20, 1) and mean net return falls from
 #pct(dec.ret0, 1) to #pct(dec.ret20, 1). The Sharpe is flat. The drawdown improvement at $kappa = 20$ is
-#pct(dec.dmdd20, 1) with a 90% interval #ci(dec.dmdd20_lo, dec.dmdd20_hi, 1), and the annualized turnover is
-#fmt(dec.turn20, 1) times the zero-radius book. The penalty is a low-volatility tilt implemented through the
-forecast, not a mechanism that identifies better assets. A direct volatility tilt would very likely
-reproduce it; the paper does not test that comparator and states it as a limitation.
+#pct(dec.dmdd20, 1) with a 90% interval #pct_ci(dec.dmdd20_lo, dec.dmdd20_hi, 1), and the annualized turnover is
+#fmt(dec.turn20, 1) times the zero-radius book.
+
+Is the tilt specifically *epistemic*? To test that, we replaced the bootstrap scale with trailing 36-month
+volatility at each rebalance, rescaled so its cross-sectional mean equals the mean of $hat(sigma)$. The
+rescaling matches average penalty strength; the two scales are in different units, so comparing them at the
+same $kappa$ would be meaningless.
+
+#figure(
+  table(
+    columns: (1.2fr, auto, auto, auto, auto, auto, auto, auto),
+    align: (left, right, right, right, right, right, right, right),
+    inset: 5pt,
+    stroke: none,
+    table.hline(stroke: 0.8pt),
+    table.header([*Scale*], [*Score IC*], [*$Delta$IC*], [*Book changed*], [*Turnover*], [*Sharpe*], [*Max DD*], [*CVaR95*]),
+    table.hline(stroke: 0.4pt),
+    [none ($kappa=0$)], [#fmt(dec.ic0, 4)], [—], [0.0%], [#fmt(dec.turn0, 2)], [#fmt(dec.sharpe0, 3)], [#pct(dec.mdd0, 1)], [#pct(dec.cvar0, 2)],
+    [bootstrap $hat(sigma)$], [#fmt(dec.ic1, 4)], [#fmt(dec.dic1, 4)], [#pct(dec.div1, 1)], [#fmt(dec.turn1, 2)], [#fmt(dec.sharpe1, 3)], [#pct(dec.mdd1, 1)], [#pct(dec.cvar1, 2)],
+    [trailing vol], [#fmt(dec.tilt_ic, 4)], [#fmt(dec.tilt_dic, 4)], [#pct(dec.tilt_div, 1)], [#fmt(dec.tilt_turn, 2)], [#fmt(dec.tilt_sharpe, 3)], [#pct(dec.tilt_mdd, 1)], [#pct(dec.tilt_cvar, 2)],
+    table.hline(stroke: 0.8pt),
+  ),
+  caption: [The direct comparator at $kappa = 1$. The trailing-volatility column uses 36-month realized volatility rescaled to the mean of $hat(sigma)$, so the average penalty strength matches. Score IC is the rank IC of the penalized score; $Delta$IC is its paired change against the unpenalized score.],
+) <tab-comparator>
+
+The trailing-volatility tilt reproduces the portfolio profile: Sharpe #fmt(dec.tilt_sharpe, 3) against
+#fmt(dec.sharpe1, 3), max drawdown #pct(dec.tilt_mdd, 1) against #pct(dec.mdd1, 1), CVaR
+#pct(dec.tilt_cvar, 2) against #pct(dec.cvar1, 2), and it reaches that profile with lower turnover
+(#fmt(dec.tilt_turn, 2) against #fmt(dec.turn1, 2)) and less of the book changed (#pct(dec.tilt_div, 1)
+against #pct(dec.div1, 1)). The epistemic scale is not merely volatility: the cross-sectional correlation is
+#fmt(dec.corr_sigma_vol, 2) #ci(dec.corr_sigma_vol_lo, dec.corr_sigma_vol_hi, 2). Its ranking point estimate
+is also larger (#fmt(dec.dic1, 4) against #fmt(dec.tilt_dic, 4)). But neither difference is distinguishable
+from zero: the $Delta$IC difference is #fmt(dec.epi_minus_tilt_ic, 4) #ci(dec.epi_minus_tilt_ic_lo, dec.epi_minus_tilt_ic_hi, 4),
+the Sharpe difference is #fmt(dec.epi_vs_tilt_sharpe, 3) #ci(dec.epi_vs_tilt_sharpe_lo, dec.epi_vs_tilt_sharpe_hi, 3),
+and the drawdown difference is #pct(dec.epi_vs_tilt_mdd, 1) #pct_ci(dec.epi_vs_tilt_mdd_lo, dec.epi_vs_tilt_mdd_hi, 1).
+
+The reading is a parsimony result, not an alpha result. A model-free scale reaches the same portfolio
+outcome with less trading. The extra structure in $hat(sigma)$ is visible in the ranking point estimate but
+does not survive the translation into a capped, fully invested book. That is the decision-reliability
+failure in its precise form: the signal was active, not directional enough to matter, and not better than a
+simpler scale.
 
 // ---------------------------------------------------------------------------
 // 6
@@ -530,7 +572,7 @@ result should be flat. It is. Table @tab-perf reports the pre-registered compari
 
 The uncertainty layer changes the decision and not the outcome. The pre-registered tests say so directly:
 H1 fails (relative max-drawdown difference #pct(v1_boot.rel_mdd_point, 1), 90% CI
-#ci(v1_boot.rel_mdd_ci.at(0), v1_boot.rel_mdd_ci.at(1), 1)); H3 fails (the ablation is within noise); H2
+#pct_ci(v1_boot.rel_mdd_ci.at(0), v1_boot.rel_mdd_ci.at(1), 1)); H3 fails (the ablation is within noise); H2
 passes its 0.20 non-inferiority margin (Sharpe difference #fmt(v1_boot.sharpe_diff, 3), 90% CI
 #ci(v1_boot.sharpe_ci.at(0), v1_boot.sharpe_ci.at(1), 3)). Passing H2 is not evidence of improvement; it is
 evidence that the strategy was not materially worse.
@@ -671,8 +713,12 @@ pre-registration with the four conditions above.
   optimal.
 - Proposition 3 is local: the CVaR marginal depends on the book, so the decision is piecewise-linear rather
   than globally linear.
-- The decision-level audit, the ellipsoidal comparator, the block bootstrap, and the power calculation are
-  post-hoc. They explain the pre-registered result; they do not replace it.
+- The trailing-volatility comparator is rescaled to match the mean penalty strength, not the full
+  cross-sectional distribution of the bootstrap scale. The match is therefore on average, not in every
+  date or every asset. A quantile-matched comparator would be a stronger test; it would not change the
+  fact that the two books' portfolio profiles are within noise of each other.
+- The decision-level audit, the ellipsoidal comparator, the volatility comparator, the block bootstrap, and
+  the power calculation are post-hoc. They explain the pre-registered result; they do not replace it.
 - The block-bootstrap grid includes block lengths that are long relative to the sample. Those intervals are
   reported for transparency, not as precise estimates.
 - Deflated Sharpe probabilities [15] are strategy-level and do not test M1 against B5.
@@ -802,7 +848,7 @@ means a stop or a choice, not a measurement; `Not claimed` means outside the pap
       [The v1 uncertainty penalty does not improve the tail/return trade-off.],
         [Pre-registered test; corrected development run],
         [H1 fails: relative MDD #pct(v1_boot.rel_mdd_point, 1), 90% CI
-         #ci(v1_boot.rel_mdd_ci.at(0), v1_boot.rel_mdd_ci.at(1), 1); H3 fails; H2 passes its 0.20
+         #pct_ci(v1_boot.rel_mdd_ci.at(0), v1_boot.rel_mdd_ci.at(1), 1); H3 fails; H2 passes its 0.20
          non-inferiority guardrail. #linebreak()
          *Changes if:* a different uncertainty object, or a larger sample.],
       [The penalty was active; the null is not a no-op artifact.],
@@ -818,13 +864,16 @@ means a stop or a choice, not a measurement; `Not claimed` means outside the pap
          proposition's sign is present and not detectable. #linebreak()
          *Changes if:* a signal with signed-error information, or an alignment test on a different
          universe.],
-      [What the radius does is tilt the book toward low volatility.],
-        [Post-hoc measurement; interpretation],
+      [What the radius does is a low-volatility tilt that a model-free scale can reproduce.],
+        [Post-hoc measurement; direct comparator],
         [Realized volatility #pct(dec.vol0, 1) to #pct(dec.vol20, 1); mean net return
          #pct(dec.ret0, 1) to #pct(dec.ret20, 1); Sharpe flat; drawdown change
-         #pct(dec.dmdd20, 1) #ci(dec.dmdd20_lo, dec.dmdd20_hi, 1). #linebreak()
-         *Changes if:* a direct volatility tilt reproduces it, which would make the uncertainty layer
-         redundant rather than informative. That comparator is not run here.],
+         #pct(dec.dmdd20, 1) #pct_ci(dec.dmdd20_lo, dec.dmdd20_hi, 1). Trailing 36-month volatility,
+         rescaled to the mean penalty strength, gives Sharpe #fmt(dec.tilt_sharpe, 3), max drawdown
+         #pct(dec.tilt_mdd, 1), and CVaR #pct(dec.tilt_cvar, 1) with turnover #fmt(dec.tilt_turn, 2)
+         against #fmt(dec.turn1, 2). #linebreak()
+         *Changes if:* a scale that is directional rather than dispersion-like, or a geometry that
+         rewards concentration.],
       [A symmetric scale penalty does not reliably reduce decision noise.],
         [Post-hoc; theory plus measurement],
         [Proposition 2 and the dispersion change: #fmt(dec.dstab1, 3) #ci(dec.dstab1_lo, dec.dstab1_hi, 3)

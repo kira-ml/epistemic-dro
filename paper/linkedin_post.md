@@ -17,8 +17,10 @@ the forecast and its scale was **−0.042 [−0.099, +0.014]**. The paired chang
 was **+0.011 [−0.004, +0.026]**. The ranking did not improve.
 
 **What it actually did was tilt.** Realized volatility fell from 13.7% to 13.3%; mean net return fell from
-12.2% to 11.8%; the Sharpe stayed flat. The "robustification" was a low-volatility tilt wearing a robust
-label.
+12.2% to 11.8%; the Sharpe stayed flat. A trailing-volatility tilt, matched on average penalty strength,
+reached the same Sharpe (0.807), drawdown (−24.5%) and CVaR (−8.42%) with *less* turnover (2.13 against
+2.41). The bootstrap scale is not merely volatility — correlation 0.48 — but its extra structure did not
+reach the portfolio. The "robustification" was a low-volatility tilt wearing a robust label.
 
 **The geometry matters more than the radius.** A box set charges each asset by its own scale, and for a
 fully invested long-only book a common shift of all forecasts cannot be hedged, so it drops out. An

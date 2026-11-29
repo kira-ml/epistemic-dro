@@ -1,5 +1,10 @@
 # First-post strategy — flagship signals
 
+> **Update 2026-11-29 (v2.0).** The positioning below was written for the v1 release. The current hook is
+> stronger and is the one to use: *"My robust optimizer was active. It just wasn't informative."* The
+> decision-level audit (activation, alignment, geometry, power) now carries the post; the "three attempts,
+> holdout untouched" material is supporting evidence, not the headline. See `linkedin_post.md` Version 0.
+
 **Goal:** the first public post should make a skeptical reader conclude: *this person can build a research process that separates signal from noise, and can be trusted with a hard problem.*
 
 It should **not** read as “I tried three strategies and none worked.” It should read as “I built a pipeline that killed three weak ideas before they consumed the holdout.”

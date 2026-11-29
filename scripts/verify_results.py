@@ -185,6 +185,26 @@ def main() -> int:
     )
 
     stress = _load("inference_stress_v1clean.json")
+    tilt = _load("volatility_tilt_check.json")
+    check("volatility comparator covers the sample", tilt["months"] == 179, str(tilt["months"]))
+    correlation = tilt["alignment_sigma_trailing_vol"]["mean"]
+    check(
+        "bootstrap scale is not a pure volatility proxy",
+        0.3 < correlation < 0.7,
+        str(correlation),
+    )
+    check(
+        "trailing-vol tilt matches the portfolio profile",
+        abs(tilt["summary"]["tilt"]["net_sharpe"] - tilt["summary"]["epistemic"]["net_sharpe"])
+        < 0.05,
+        str(tilt["summary"]["tilt"]["net_sharpe"]),
+    )
+    check(
+        "trailing-vol tilt trades less",
+        tilt["summary"]["tilt"]["annualized_turnover"]
+        < tilt["summary"]["epistemic"]["annualized_turnover"],
+        str(tilt["summary"]["tilt"]["annualized_turnover"]),
+    )
     check(
         "verdicts are stable across bootstrap schemes",
         all(bool(value) for value in stress["stable_across_schemes"].values()),

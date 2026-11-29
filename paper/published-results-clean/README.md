@@ -48,6 +48,8 @@ python scripts/build_paper.py
 | `decision_reliability_dates.csv` | Per-date panel behind the audit (179 dates × 2 geometries × radii) |
 | `decision_reliability_analysis.json` | κ response with block intervals; alignment split |
 | `inference_stress_v1clean.json` | iid vs block bootstrap at 3/6/12/24 months; MDE for the H1 rule |
+| `volatility_tilt_check.json` | Direct comparator: bootstrap scale vs rescaled trailing 36m volatility |
+| `volatility_tilt_dates.csv` | Per-date comparator panel |
 
 **v2.0 (2026-11-29):** the decision-reliability audit is post-hoc and does not change the pre-registered
 verdict. It reproduces the frozen box strategy at κ = 1 (net Sharpe 0.807 against the frozen 0.807), which

@@ -40,9 +40,14 @@ portfolio tests are unchanged: H1 (tail improvement) fails, H2 (Sharpe non-infer
 | Decision dispersion, ellipsoid κ = 0 → 20 | 0.116 → 0.079 [−0.051, −0.022] |
 | MDE for the pre-registered 20% rule | 24.1% |
 
-The box penalty is active but directionally uninformative: a volatility tilt rather than an information
-channel. The ellipsoidal concentration penalty reduces decision dispersion with an interval excluding zero.
-The pre-registered tail rule had roughly 5% power at its own threshold.
+The box penalty is active but directionally uninformative: at the portfolio level a volatility tilt rather
+than an information channel. A trailing 36-month volatility tilt, rescaled to the same average penalty
+strength, reproduces the profile (Sharpe 0.807, max drawdown −24.5%, CVaR −8.42%) with lower turnover (2.13
+against 2.41). The bootstrap scale is not merely volatility (correlation 0.478 [0.449, 0.507]) and its
+ranking point estimate is larger (+0.0106 against +0.0012), but neither difference is distinguishable from
+zero. The extra structure bought decision churn, not decision quality. The ellipsoidal concentration penalty
+reduces decision dispersion with an interval excluding zero. The pre-registered tail rule had roughly 5%
+power at its own threshold.
 
 **Inference**
 

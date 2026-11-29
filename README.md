@@ -60,9 +60,19 @@ Measured on 179 monthly rebalances (2010–2024, 72 US ETFs):
 | Mean net return, κ = 0 → 20 | 12.2% → 11.8% | Paid for proportionally |
 | Max drawdown, κ = 0 → 20 | −24.7% → −23.2% | Small, interval includes zero |
 | Annualized turnover, κ = 0 → 20 | 2.2× → 10.4× | The tilt is not free |
+| corr(σ, trailing 36-month vol) | 0.478 [0.449, 0.507] | σ is not merely volatility |
+| Trailing-vol tilt at matched penalty | Sharpe 0.807, MDD −24.5%, turnover 2.13 | Same profile, less trading |
 
 The penalty changes the book without changing the quality of the ordering. What it does is tilt toward
 low-volatility assets, which lowers volatility and return together and leaves the Sharpe flat.
+
+**The comparator matters.** A trailing 36-month volatility tilt, rescaled to the same average penalty
+strength, reproduces the portfolio profile: Sharpe 0.807 against 0.807, max drawdown −24.5% against
+−24.7%, CVaR −8.42% against −8.35% — with turnover 2.13 against 2.41 and 3.5% of the book changed per month
+against 5.7%. The epistemic scale is *not* merely volatility (correlation 0.48), and its ranking point
+estimate is larger (+0.0106 against +0.0012), but neither difference is distinguishable from zero. The
+extra structure bought decision churn, not decision quality: a parsimony failure, measured rather than
+asserted.
 
 ### 2. Geometry: concentration penalties change reliability; ranking penalties do not
 
@@ -121,8 +131,9 @@ decision the unit of analysis:
 2. **It measures the decision, not the label.** A portfolio called "distributionally robust" is not
    robust if its ambiguity set only reorders assets. That is a mathematical property, proved and then
    measured.
-3. **It reports what the method actually does.** The box penalty is a volatility tilt. A direct volatility
-   tilt would very likely reproduce it; the paper says so and does not claim more.
+3. **It reports what the method actually does.** The box penalty is a low-volatility tilt, and a model-free
+   trailing-volatility tilt reproduces the portfolio profile with less turnover. The paper measures that
+   comparator rather than asserting it.
 4. **It keeps the pre-registered result even when a better story is available.** H1/H3 fail, H2 passes,
    the 2025–2026 holdout is untouched, and every post-hoc analysis is labelled as such.
 
@@ -169,6 +180,7 @@ python scripts/run_dro_experiment.py --raw data/raw_v2 --feature-set v1 --suffix
 python scripts/analyze_dro_experiment.py --suffix _v1clean --raw data/raw_v2
 python scripts/run_decision_reliability_audit.py --raw data/raw_v2 --suffix _v1
 python scripts/analyze_decision_reliability.py --raw data/raw_v2 --suffix _v1
+python scripts/run_volatility_tilt_check.py --raw data/raw_v2 --suffix _v1
 python scripts/run_inference_stress.py --suffix _v1clean --raw data/raw_v2
 python scripts/build_paper.py
 python scripts/verify_results.py
@@ -197,6 +209,7 @@ epistemic-dro/
 ├── scripts/
 │   ├── run_decision_reliability_audit.py  # the κ × geometry panel
 │   ├── analyze_decision_reliability.py    # response curves, alignment split
+│   ├── run_volatility_tilt_check.py       # model-free scale comparator
 │   ├── run_inference_stress.py            # iid vs block bootstrap, MDE
 │   └── ...                                # snapshot, baseline, MI audit, v2/v3 stops
 ├── docs/

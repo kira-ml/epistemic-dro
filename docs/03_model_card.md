@@ -205,4 +205,5 @@ The box penalty is active but directionally uninformative (alignment -0.042; pai
 - The scale is a five-draw bootstrap standard deviation of a Ridge mean. It is a noisy estimate of the sampling dispersion; an analytic sandwich covariance or a larger bootstrap would estimate the same object more precisely.
 - The ellipsoid uses a diagonal error covariance.
 - The decision-level analysis, the ellipsoid, the block bootstrap, and the MDE are post-hoc.
-- The direct trailing-volatility tilt comparator is not run. Until it is, the "volatility tilt" reading is an interpretation supported by the realized moments, not a decomposed attribution.
+- The trailing-volatility comparator is rescaled to match the mean penalty strength, not the full cross-sectional distribution of the bootstrap scale. The match is on average, not in every date or every asset.
+- The comparator result is a parsimony finding at the portfolio level. It does not show that the bootstrap scale contains no information: its ranking point estimate is larger than the trailing-volatility tilt's, though the difference is not distinguishable from zero.

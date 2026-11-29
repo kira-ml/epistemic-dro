@@ -227,7 +227,9 @@ The signed prediction of Proposition 2 has the predicted sign and is not detecta
 
 ### 13.3 What the radius does
 
-It is a volatility tilt. Realized volatility falls from 13.71% to 13.34% and mean net return from 12.19% to 11.76% as kappa rises from 0 to 20. The Sharpe is flat; the drawdown improvement at kappa = 20 is 1.51 pp with a 90% interval of [-1.7, +3.3] pp; annualized turnover rises from 2.2x to 10.4x. A direct volatility tilt would very likely reproduce the profile. That comparator is not run and is listed as a limitation.
+It is a low-volatility tilt. Realized volatility falls from 13.71% to 13.34% and mean net return from 12.19% to 11.76% as kappa rises from 0 to 20. The Sharpe is flat; the drawdown improvement at kappa = 20 is 1.51 pp with a 90% interval of [-1.7, +3.3] pp; annualized turnover rises from 2.2x to 10.4x.
+
+The direct comparator was run (`scripts/run_volatility_tilt_check.py`). Trailing 36-month volatility, rescaled to the mean of the bootstrap scale, reaches Sharpe 0.807, max drawdown -24.5% and CVaR -8.42% against the epistemic book's 0.807, -24.7% and -8.35%, with lower turnover (2.13 vs 2.41) and less of the book changed (3.5% vs 5.7%). The cross-sectional correlation between the two scales is 0.478 [0.449, 0.507], so the bootstrap scale is not merely volatility, and its ranking point estimate is larger (+0.0106 vs +0.0012). Neither difference is distinguishable from zero. The reading is a parsimony result: the extra uncertainty structure bought decision churn, not decision quality.
 
 ### 13.4 Geometry
 

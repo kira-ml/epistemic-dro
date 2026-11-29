@@ -15,6 +15,8 @@ The pre-registered tail test failed, and its own 20% threshold had roughly 5% po
 | Paired ΔIC at κ = 1 | +0.0106 [−0.0039, +0.0259] |
 | Realized volatility, κ = 0 → 20 | 13.7% → 13.3% |
 | Mean net return, κ = 0 → 20 | 12.2% → 11.8% |
+| corr(σ, trailing 36-month vol) | 0.478 [0.449, 0.507] |
+| Trailing-vol tilt at matched penalty | Sharpe 0.807, MDD −24.5%, turnover 2.13 |
 | Decision dispersion, ellipsoid κ = 0 → 20 | 0.116 → 0.079 [−0.051, −0.022] |
 | Effect needed for the 20% H1 rule (80% power) | 24.1% |
 
@@ -31,7 +33,10 @@ The pre-registered tail test failed, and its own 20% threshold had roughly 5% po
 1. **Direction.** A box ambiguity set is invariant to a common shift of all forecasts, so for a fully
    invested long-only book the penalty acts only through the cross-sectional dispersion of the scale. A
    symmetric scale says "imprecise", not "too high". Alignment is indistinguishable from zero and the
-   ranking does not improve. The radius is a volatility tilt.
+   ranking does not improve. At the portfolio level the radius is a low-volatility tilt, and a rescaled
+   trailing-volatility tilt reaches the same Sharpe (0.807), drawdown (−24.5%) and CVaR (−8.42%) with lower
+   turnover (2.13 against 2.41). The bootstrap scale is not merely volatility (correlation 0.48), but its
+   larger ranking point estimate is not distinguishable from the tilt's.
 2. **Geometry.** An ellipsoidal set charges concentration rather than per-asset ranking. It cuts decision
    dispersion from 0.116 to 0.079 at κ = 20 (90% interval [−0.051, −0.022]) with a Sharpe difference of
    −0.016 [−0.061, +0.024]. Geometry, not radius, governs reliability.

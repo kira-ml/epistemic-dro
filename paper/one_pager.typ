@@ -158,8 +158,10 @@
         Measured: alignment #fmt(dec.align, 3) #ci(dec.align_lo, dec.align_hi, 3); paired $Delta$IC
         #fmt(dec.dic1, 4) #ci(dec.dic1_lo, dec.dic1_hi, 4). The decision-relevant ranking neither
         improves nor degrades. Realized volatility falls #pct(dec.vol0, 1) → #pct(dec.vol20, 1) while
-        mean net return falls #pct(dec.ret0, 1) → #pct(dec.ret20, 1): a volatility tilt, with the
-        Sharpe flat.
+        mean net return falls #pct(dec.ret0, 1) → #pct(dec.ret20, 1): a low-volatility tilt. A rescaled
+        trailing-volatility tilt reaches the same Sharpe (#fmt(dec.tilt_sharpe, 3)), drawdown
+        (#pct(dec.tilt_mdd, 1)) and CVaR (#pct(dec.tilt_cvar, 1)) with less turnover, so the extra
+        uncertainty structure does not reach the portfolio.
       ]
     ],
     [
