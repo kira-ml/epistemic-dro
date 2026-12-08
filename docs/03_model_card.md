@@ -1,9 +1,11 @@
 # Model Card — Epistemic-Aware DRO
 
-**Status:** Frozen template — reduced Ridge/DRO experiment completed; no LightGBM fit<br>
-**Version:** 0.2 (reduced experiment)<br>
+**Status:** Active — v2.1 validation edition; reduced Ridge/DRO experiment completed; no LightGBM fit<br>
+**Version:** 0.3 (reduced experiment + validation layer)<br>
 **Owner:** Ken Ira Talingting<br>
-**Last updated:** 2026-11-02
+**Last updated:** 2026-12-08<br>
+**Validation status:** Not validated for use as a robustness overlay; research diagnostic only (see §15 and
+`22_model_risk_validation.md`)
 
 ---
 
@@ -99,17 +101,22 @@ Walk-forward, net of costs, bootstrap intervals, deflated Sharpe. See `docs/02_e
 
 Every result table must pass the counter-metric gate in `src/epistemic_dro/evaluation.py` (net Sharpe + max drawdown + CVaR95 simultaneously). See `docs/12_research_rigor.md` G-R10.
 
-### Current reduced result (2026-11-02)
+### Current reduced result (clean `_v1clean` run)
 
-The reduced M1 (Ridge B0 mean + 5-model bootstrap sigma) ran on 2010–2024, 179 months, net 10 bps:
+The reduced M1 (Ridge B0 mean + five-draw bootstrap sigma) ran on 2010–2024, 179 months, net 10 bps. These
+are the clean run used by the paper; the earlier 0.816/0.798/0.673 table was a pre-drift-correction run and
+is superseded (see `20_v1_drift_correction.md`).
 
 | Strategy | Net Sharpe | Max drawdown | CVaR95 |
 |---|---:|---:|---:|
-| M1_reduced | 0.816 | −24.18% | −8.31% |
-| B5_DRO_point | 0.798 | −24.28% | −8.44% |
-| B1_equal_weight | 0.673 | −26.61% | −9.76% |
+| M1_reduced | 0.807 | −24.70% | −8.35% |
+| B5_DRO_point | 0.802 | −24.67% | −8.40% |
+| B1_equal_weight | 0.672 | −26.62% | −9.76% |
 
-**Verdict:** H1 fails (no 20% relative MDD improvement; CVaR CI includes zero), H2 passes, H3 fails (uncertainty ablation does not separate). This is a negative result for the epistemic-uncertainty mechanism. See `experiments/dro_experiment.md`.
+**Verdict:** H1 fails (relative MDD −0.1%, 90% CI [−2.3%, +4.2%]), H2 passes its 0.20 non-inferiority margin,
+H3 fails (uncertainty ablation does not separate). This is a negative result for the epistemic-uncertainty
+mechanism. The clean-run detail is in `13_final_report.md`; the decision-level audit is in
+`21_decision_reliability.md` and `22_model_risk_validation.md`.
 
 ---
 
@@ -207,3 +214,46 @@ The box penalty is active but directionally uninformative (alignment -0.042; pai
 - The decision-level analysis, the ellipsoid, the block bootstrap, and the MDE are post-hoc.
 - The trailing-volatility comparator is rescaled to match the mean penalty strength, not the full cross-sectional distribution of the bootstrap scale. The match is on average, not in every date or every asset.
 - The comparator result is a parsimony finding at the portfolio level. It does not show that the bootstrap scale contains no information: its ranking point estimate is larger than the trailing-volatility tilt's, though the difference is not distinguishable from zero.
+
+---
+
+## 15. Model risk validation (v2.1, 2026-12-08)
+
+**Validation decision:** reject for use as a robustness overlay; accept, with conditions, as a research
+diagnostic. Full report: `22_model_risk_validation.md`.
+
+### 15.1 Inventory and tier
+
+| Field | Entry |
+|---|---|
+| Potential tier | Tier 2 (decision-support; material to the book) if deployed |
+| Current tier | Tier 3 (research prototype; no live capital) |
+| Materiality | 5.7% of the book changed per month at $\kappa=1$; 22.4% at $\kappa=5$; +0.18$\times$ turnover; under 2 bp/yr at 10 bps |
+| Residual model risk | High for the stated use |
+
+### 15.2 Validation findings
+
+| ID | Finding | Severity | Disposition |
+|---|---|---|---|
+| F-01 | Box penalty active but directionally uninformative | High | Do not claim robustness; label as a volatility tilt |
+| F-02 | Pre-registered H1 rule underpowered at its own threshold | High | Separate economic and statistical thresholds; declare MDE |
+| F-03 | Ranking endpoint underpowered; top-$k$ worse | Medium | Use $\Delta$IC and report a bound; do not use top-$k$ as primary |
+| F-04 | Simpler challenger matches the profile with less turnover | High | Parsimony: use the simpler scale unless incremental value is shown |
+| F-05 | Geometry matters more than radius; ellipsoid stability gain powered | Medium | Diagnostic comparator; do not tune the radius |
+| F-06 | Validation lacks independence | High | Independent validation before production |
+| F-07 | External validity limited by the current-listed ETF universe | Medium | New data card and pre-registration for a survivorship-free universe |
+
+### 15.3 Conditions for use
+
+1. Research only; no live capital or client money.
+2. Label the box penalty as a volatility tilt, not a robustness mechanism.
+3. Do not claim a tail improvement; H1/H3 fail, H2 is a non-inferiority guardrail.
+4. A future version needs a directional signal, a decision-level endpoint with a declared MDE, and a positive
+   $\Delta$IC with an interval excluding zero.
+5. Independent validation before any production use.
+
+### 15.4 Monitoring
+
+See `08_monitoring_plan.md` and `22_model_risk_validation.md` §10. The key signals are activation, alignment,
+$\Delta$IC, decision dispersion, turnover, and challenger performance. The triggers are review triggers, not
+statistical tests.

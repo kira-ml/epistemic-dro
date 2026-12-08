@@ -242,3 +242,56 @@ The pre-registered H1 rule required the lower 90% bound of the relative MDD impr
 ### 13.6 Decision
 
 No v4 on this data. Do not run the 2025-2026 holdout. A future attempt needs a directional uncertainty signal, a geometry matched to the constraint set, a decision-level endpoint with declared power, and separated economic and statistical thresholds. See `DEC-20261129-001` to `DEC-20261129-005`.
+
+---
+
+## 14. Validation addendum — model risk and decision validation (2026-12-08, v2.1)
+
+**Status:** post-hoc validation layer. It does not change H1/H2/H3 and does not consume the holdout.
+
+The v2.0 addendum explained *why* the pre-registered null occurred. This addendum asks the validation
+question that a model risk function would ask: is the model fit for its intended use, and is the evidence
+strong enough to support that judgment?
+
+### 14.1 Validation adequacy
+
+The pre-registered H1 rule was underpowered at its own threshold: a true 20% improvement has 5% power, and a
+true effect near 24.1% is needed for 80% power under the block-6 scheme (25.0% under the published iid
+scheme; the verdict is identical). The decision-level ranking endpoint is better scaled but
+still underpowered: the MDE is 0.0227 IC, the power at the observed 0.0106 is 31%, and about 822 months would
+be needed to detect that effect at 80% power. The top-$k$ endpoint is worse (MDE 0.0018, power 10%). The one
+adequately powered decision effect is the ellipsoidal stability gain at $\kappa=20$ (power 99.6%, about 60
+months for 80% power). See `paper/published-results-clean/validation_adequacy.json`.
+
+### 14.2 Findings
+
+| ID | Finding | Severity | Disposition |
+|---|---|---|---|
+| F-01 | Box penalty active but directionally uninformative | High | Do not claim robustness; label as a volatility tilt |
+| F-02 | Pre-registered H1 rule underpowered at its own threshold | High | Separate economic and statistical thresholds; declare MDE |
+| F-03 | Ranking endpoint underpowered; top-$k$ worse | Medium | Use $\Delta$IC and report a bound; do not use top-$k$ as primary |
+| F-04 | Simpler challenger matches the profile with less turnover | High | Parsimony: use the simpler scale unless incremental value is shown |
+| F-05 | Geometry matters more than radius; ellipsoid stability gain powered | Medium | Diagnostic comparator; do not tune the radius |
+| F-06 | Validation lacks independence | High | Independent validation before production |
+| F-07 | External validity limited by the current-listed ETF universe | Medium | New data card and pre-registration for a survivorship-free universe |
+
+### 14.3 Residual model risk rating
+
+| Dimension | Rating | Basis |
+|---|---|---|
+| Conceptual soundness | Weak | Symmetric scale has no direction; alignment near zero |
+| Implementation | Strong | Tests, fatal solver policy, reproducible aggregates |
+| Outcomes | Negative | H1/H3 fail; H2 non-inferiority passes |
+| Benchmarking | Adverse | Trailing-volatility challenger matches with lower turnover |
+| Sensitivity | Adequate | Costs 5–50 bps; block grid 3–24; geometry post-hoc |
+| Monitoring | Defined, not live | Activation, alignment, dispersion, turnover, challenger |
+| Independence | Not met | Owner-only review |
+| **Overall** | **High residual risk** | **For use as a robustness overlay; research diagnostic only** |
+
+### 14.4 Validation decision
+
+Reject the model for use as a robustness overlay. Accept it, with conditions, as a research diagnostic. The
+conditions are research-only use, an accurate volatility-tilt label, no tail-improvement claim, a future
+version with a directional signal and a decision-level endpoint with declared power, and independent
+validation before production. Full report: `22_model_risk_validation.md`. See `DEC-20261208-001` to
+`DEC-20261208-005`.

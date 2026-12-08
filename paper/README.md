@@ -15,6 +15,7 @@ technical claim; the carousel carries the hook.
 | **Career strategy** | [`career_post_strategy.md`](career_post_strategy.md) | Positioning and pre-post checklist | Read before posting |
 | **Plain-text summary** | [`one_page_summary.md`](one_page_summary.md) | Editable source summary | Doc/PDF export |
 | **Theory** | [`../docs/21_decision_reliability.md`](../docs/21_decision_reliability.md) | Propositions, definitions, falsifiers | Methods appendix |
+| **Validation report** | [`../docs/22_model_risk_validation.md`](../docs/22_model_risk_validation.md) | Inventory, tier, findings, rating, conditions, monitoring | Model-risk appendix |
 | **Archived v1 paper** | [`archive/v1_holdout_untouched.typ`](archive/v1_holdout_untouched.typ) | The previous edition | Record |
 
 ## The story in one paragraph
@@ -27,6 +28,12 @@ together and leaving the Sharpe flat. An ellipsoidal concentration penalty, by c
 dispersion from 0.116 to 0.079 with a Sharpe difference indistinguishable from zero: geometry matters more
 than radius. And the pre-registered tail rule had roughly 5% power at its own 20% threshold, so its failure
 is partly a specification problem.
+
+The validation layer adds the model-risk decision: the rank-IC endpoint is better scaled than the portfolio
+test but still underpowered at the observed effect (MDE 0.0227, power 31%); the top-*k* endpoint is worse
+(10%); the ellipsoidal stability gain at κ = 20 is the one adequately powered decision effect (99.6%). A
+model-free trailing-volatility challenger matches the portfolio profile with lower turnover. The model is
+rated **high residual risk for use as a robustness overlay** and accepted only as a research diagnostic.
 
 ## Why this order
 
@@ -51,10 +58,21 @@ is partly a specification problem.
 - Say **v1 reduced M1** when referring to the v1 uncertainty result; it is not the original LightGBM
   ensemble.
 - Say **v2/v3 stopped before the holdout**; do not imply a holdout result.
-- Label the decision-level audit, the ellipsoidal comparator, the block bootstrap, and the power
-  calculation as **post-hoc**.
+- Label the decision-level audit, the ellipsoidal comparator, the block bootstrap, the power calculation,
+  the validation-adequacy analysis, and the model-risk rating as **post-hoc**.
+- Say **high residual model risk for use as a robustness overlay; research diagnostic only**. Do not imply
+  the model is approved, compliant, or independently validated.
+- The SR 11-7 / PRA SS1/23 mapping is structural; it is not a compliance claim.
+- The owner is the sole reviewer; no finance referee has reviewed the work (F-06).
 - Keep "not investment advice" on the visual and in the caption.
 - Do not add a fourth model search to the post.
+
+## Typography
+
+The paper uses **Times New Roman**, with metric-compatible fallbacks (`Nimbus Roman`, `Liberation Serif`)
+for non-Windows builds. Math uses Typst's New Computer Modern Math; code blocks use DejaVu Sans Mono.
+Figures use a Times-compatible serif with STIX math. This matches the standard ML / data-science /
+quantitative-finance paper convention rather than a sans-serif or novelty typeface.
 
 ## Data and licensing
 

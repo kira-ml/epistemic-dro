@@ -23,7 +23,12 @@
 #let ci(low, high, digits) = "[" + fmt(low, digits) + ", " + fmt(high, digits) + "]"
 
 #set page(width: 540pt, height: 675pt, margin: 38pt, fill: paper)
-#set text(font: "New Computer Modern", size: 14pt, fill: ink, lang: "en")
+#set text(
+  font: ("Times New Roman", "Nimbus Roman", "Liberation Serif", "DejaVu Serif"),
+  size: 14pt,
+  fill: ink,
+  lang: "en",
+)
 #set par(justify: false, leading: 0.65em, spacing: 0.9em)
 
 #let eyebrow(x) = text(size: 9pt, fill: muted, tracking: 1.2pt)[#x]
@@ -42,7 +47,7 @@
 #v(20pt)
 #text(size: 15pt, fill: muted)[A decision-level audit of an uncertainty-aware mean-CVaR portfolio: what the robustifier actually changed, and whether the test could see it.]
 #v(14pt)
-#text(size: 9.5pt, fill: muted)[Pre-registered negative result · post-hoc mechanism audit · holdout untouched · not investment advice]
+#text(size: 9.5pt, fill: muted)[Pre-registered negative result · post-hoc mechanism and validation audit · holdout untouched · not investment advice]
 #v(54pt)
 #text(size: 11pt, fill: accent, weight: "bold")[Swipe →]
 #footer
@@ -163,6 +168,8 @@
   [Effect needed for 80% power], [#pct(dec.mde_thr_block, 1)],
   [Power against a true 20% effect], [≈5%],
   [Observed effect], [#pct(v1_boot.rel_mdd_point, 1)],
+  [Rank-IC power at observed effect], [#pct(val.ic_power, 0)],
+  [Top-k power at observed effect], [#pct(val.topk_power, 0)],
   [Verdicts under iid / block 3-6-12-24], [identical],
 )
 #v(10pt)
@@ -178,13 +185,15 @@
 #v(18pt)
 #text(size: 27pt, weight: "bold")[A robustness claim needs]
 #v(4pt)
-#text(size: 27pt, weight: "bold", fill: accent)[a direction and an instrument.]
+#text(size: 27pt, weight: "bold", fill: accent)[a direction, an instrument, and a test that can see it.]
 #v(18pt)
 #text(size: 13pt)[*Direction.* A symmetric scale cannot tell you which way the error points. Measure alignment, not just calibration.]
 #v(8pt)
 #text(size: 13pt)[*Geometry.* Match the ambiguity set to the constraint. A common shift is not hedgeable in a fully invested long-only book; concentration is.]
 #v(8pt)
 #text(size: 13pt)[*Power.* Report the minimum detectable effect before a verdict. Separate the economic threshold from the statistical test.]
+#v(8pt)
+#text(size: 13pt)[*Validation.* A decision-level endpoint is better scaled, not automatically better powered. Report power at the effect you observed. Rate the model for the use the label implies.]
 #v(8pt)
 #text(size: 13pt)[*Discipline.* Pre-register, then keep the result. One completed negative result, two pre-holdout stops, zero holdout touches.]
 #v(12pt)

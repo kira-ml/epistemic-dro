@@ -1,8 +1,8 @@
 ﻿# Monitoring Plan (Research) — Epistemic-Aware DRO
 
-**Status:** Frozen v1.1-rigor<br>
-**Last updated:** 2026-11-02<br>
-**Scope:** Research prototype / ETF methods study. No live deployment (see `04_decision_log.md` DEC-20261027-005). This plan covers re-run, calibration, and deviation tracking, not production monitoring.
+**Status:** Active — v2.1 validation edition<br>
+**Last updated:** 2026-12-08<br>
+**Scope:** Research prototype / ETF methods study. No live deployment (see `04_decision_log.md` DEC-20261027-005). This plan covers re-run, calibration, decision-reliability monitoring, and deviation tracking, not production monitoring.
 
 ## 1. What is monitored, and why
 
@@ -20,6 +20,23 @@ Because there is no live traffic, "drift" means **data drift between re-runs** a
 | **Cost sensitivity** | Each result set | Net Sharpe sign flips between 10 and 20 bps | `02_experiment_card.md` §10 |
 | **Multiple-testing count** | Continuously | More than the pre-registered number of trials | `02_experiment_card.md` §8; `04_decision_log.md` deviation log |
 | **Claim-evidence match** | Before any report | Claim exceeds the pre-registered evidence | `03_model_card.md` §13; final-review discipline in the local operating manual |
+| **Decision activation** | Each decision audit | $A(1) < 0.20$, or a change of more than 50% from the validation baseline | `22_model_risk_validation.md` §10; `paper/published-results-clean/decision_reliability_analysis.json` |
+| **Decision alignment** | Each decision audit | Rolling 12-month mean $\lvert a \rvert > 0.10$ | `22_model_risk_validation.md` §10 |
+| **Decision ranking** | Each decision audit | Rolling 12-month $\Delta$IC $> +0.02$ with an interval excluding zero, or $< -0.02$ | `22_model_risk_validation.md` §10 |
+| **Decision dispersion** | Each decision audit | Ellipsoid gain disappears; box dispersion rises by more than 20% | `22_model_risk_validation.md` §10 |
+| **Challenger** | Quarterly | Trailing-vol challenger beats by more than 0.10 Sharpe or 5 pp MDD over 24 months | `22_model_risk_validation.md` §10 |
+| **Validation independence** | Annual | No independent review in the last 12 months | `22_model_risk_validation.md` §11; `05_risk_register.md` R22 |
+
+### Decision-reliability monitors
+
+The last six rows are **review triggers**, not statistical tests. They are deliberately conservative and are
+declared before use. A trigger opens a review; it does not automatically decommission the model. The full
+rationale and the rating linkage are in `22_model_risk_validation.md` §10.
+
+The most important trigger is alignment. A stable negative cross-sectional relation between the forecast and
+its scale would be evidence of a directional signal, which is the one thing the current model lacks. A stable
+positive relation would be adverse for the box penalty. Either way, the review question is whether the
+mechanism has changed, not whether the point estimate is favourable.
 
 ## 2. Cadence during November
 

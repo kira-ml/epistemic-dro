@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "generated_by": "scripts/run_validation_adequacy.py",
+  "inputs": {
+    "decision_panel": "paper/published-results-clean/decision_reliability_dates.csv",
+    "inference_stress": "paper/published-results-clean/inference_stress_v1clean.json"
+  },
+  "design": {
+    "months": 179,
+    "alpha_one_sided": 0.05,
+    "power": 0.8,
+    "ci_level": 0.9,
+    "mean_block": 6.0,
+    "reps": 2000,
+    "seed": 42,
+    "normal_approximation": true
+  },
+  "endpoints": {
+    "h1_relative_mdd": {
+      "label": "H1 relative max drawdown (20% threshold)",
+      "estimand": "Relative improvement in max drawdown, candidate vs point-estimate baseline",
+      "rule": "lower 90% bound > 20%",
+      "n": 179,
+      "effect": -0.001311546140602374,
+      "standard_error": 0.016640272202431805,
+      "ci90": [
+        -0.023238240480559596,
+        0.02835080825579602
+      ],
+      "mde_80": 0.04137561850362944,
+      "power_at_observed": 0.058670090333343805,
+      "observed_over_mde": 0.03169852652443917,
+      "required_n_80": null,
+      "adequately_powered": false,
+      "mde_for_threshold": 0.24137561850362946,
+      "power_at_threshold": 0.050000000000000155,
+      "mde_over_zero": 0.04137561850362944
+    },
+    "box_ic_1": {
+      "label": "Delta rank IC, box kappa=1",
+      "estimand": "Paired change in score rank IC vs the zero-radius score",
+      "rule": "paired difference; 90% block interval",
+      "n": 179,
+      "effect": 0.010616139136328124,
+      "standard_error": 0.00914725999639633,
+      "ci90": [
+        -0.0038785826582538054,
+        0.025929245628549164
+      ],
+      "mde_80": 0.022744432023719858,
+      "power_at_observed": 0.31409631557371176,
+      "observed_over_mde": 0.4667577157018781,
+      "required_n_80": 821.6181404959057,
+      "adequately_powered": false
+    },
+    "box_topk_1": {
+      "label": "Delta top-k spread, box kappa=1",
+      "estimand": "Paired change in selected-minus-rest return vs the zero-radius book",
+      "rule": "paired difference; 90% block interval",
+      "n": 179,
+      "effect": -0.00027380706851831753,
+      "standard_error": 0.0007178238186203741,
+      "ci90": [
+        -0.001485421521979238,
+        0.0008943420249122828
+      ],
+      "mde_80": 0.0017848508792851767,
+      "power_at_observed": 0.10322037256512001,
+      "observed_over_mde": 0.15340613140072284,
+      "required_n_80": 7606.197446812376,
+      "adequately_powered": false
+    },
+    "box_stability_1": {
+      "label": "Delta decision dispersion, box kappa=1",
+      "estimand": "Paired change in mean pairwise book divergence across bootstrap forecasts",
+      "rule": "paired difference; 90% block interval",
+      "n": 179,
+      "effect": -0.0023808354448556115,
+      "standard_error": 0.0027524312544532662,
+      "ci90": [
+        -0.0068588614066642925,
+        0.002188006495075613
+      ],
+      "mde_80": 0.006843851119519646,
+      "power_at_observed": 0.21773663731365928,
+      "observed_over_mde": 0.34787949113403815,
+      "required_n_80": 1479.092649205634,
+      "adequately_powered": false
+    },
+    "box_stability_5": {
+      "label": "Delta decision dispersion, box kappa=5",
+      "estimand": "Paired change in mean pairwise book divergence across bootstrap forecasts",
+      "rule": "paired difference; 90% block interval",
+      "n": 179,
+      "effect": -0.01426882489591818,
+      "standard_error": 0.00890038980625534,
+      "ci90": [
+        -0.02870224354422484,
+        0.00024988965632165766
+      ],
+      "mde_80": 0.022130595502121413,
+      "power_at_observed": 0.48337486968156385,
+      "observed_over_mde": 0.6447555780661386,
+      "required_n_80": 430.58888480342324,
+      "adequately_powered": false
+    },
+    "ellipsoid_stability_5": {
+      "label": "Delta decision dispersion, ellipsoid kappa=5",
+      "estimand": "Paired change in mean pairwise book divergence across bootstrap forecasts",
+      "rule": "paired difference; 90% block interval",
+      "n": 179,
+      "effect": -0.007954929599073533,
+      "standard_error": 0.004013330767519414,
+      "ci90": [
+        -0.014352791564956313,
+        -0.001125978218406029
+      ],
+      "mde_80": 0.009979046060406062,
+      "power_at_observed": 0.6320444275853153,
+      "observed_over_mde": 0.7971633311360661,
+      "required_n_80": 281.68155164871405,
+      "adequately_powered": false
+    },
+    "ellipsoid_stability_20": {
+      "label": "Delta decision dispersion, ellipsoid kappa=20",
+      "estimand": "Paired change in mean pairwise book divergence across bootstrap forecasts",
+      "rule": "paired difference; 90% block interval",
+      "n": 179,
+      "effect": -0.03707167379675303,
+      "standard_error": 0.008648295147896183,
+      "ci90": [
+        -0.0509630208557363,
+        -0.0224417013370807
+      ],
+      "mde_80": 0.021503768471638884,
+      "power_at_observed": 0.9958758579640425,
+      "observed_over_mde": 1.723961725389971,
+      "required_n_80": 60.22790986824212,
+      "adequately_powered": true
+    }
+  },
+  "summary": {
+    "adequately_powered": [
+      "ellipsoid_stability_20"
+    ],
+    "underpowered": [
+      "h1_relative_mdd",
+      "box_ic_1",
+      "box_topk_1",
+      "box_stability_1",
+      "box_stability_5",
+      "ellipsoid_stability_5"
+    ],
+    "note": "Adequate power means at least 80% at the observed effect. An underpowered null bounds the effect above the MDE; it does not establish absence. The H1 rule is a threshold rule, so a true effect at 20% has 5% power by construction."
+  },
+  "note": "Design diagnostic, not a strategy result. The MDE uses the observed bootstrap standard error and a normal approximation. The sample multiple assumes the standard error scales as 1/sqrt(n)."
+}

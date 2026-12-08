@@ -4,6 +4,13 @@
 > stronger and is the one to use: *"My robust optimizer was active. It just wasn't informative."* The
 > decision-level audit (activation, alignment, geometry, power) now carries the post; the "three attempts,
 > holdout untouched" material is supporting evidence, not the headline. See `linkedin_post.md` Version 0.
+>
+> **Update 2026-12-08 (v2.1).** The positioning is now **model risk and decision validation for ML systems in
+> regulated finance**, with decision reliability as the edge. The hook is: *"The decision changed. The
+> ranking did not. And the validation could not see it."* The post should lead with the validation layer:
+> activation and alignment, validation adequacy (MDE and power), the challenger benchmark, the findings
+> register, and the residual rating (high for robustness overlay; research diagnostic only). The regulatory
+> mapping is structural, not a compliance claim. Update `linkedin_post.md` Version 0 before posting.
 
 **Goal:** the first public post should make a skeptical reader conclude: *this person can build a research process that separates signal from noise, and can be trusted with a hard problem.*
 

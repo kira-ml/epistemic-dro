@@ -217,6 +217,38 @@ def main() -> int:
         str(stress["minimum_detectable_effect"]["block_6"]["mde_relative_mdd_for_20pct_threshold"]),
     )
 
+    adequacy = _load("validation_adequacy.json")
+    endpoints = adequacy["endpoints"]
+    check("validation adequacy covers 179 months", adequacy["design"]["months"] == 179)
+    check(
+        "H1 rule is underpowered at its own threshold",
+        endpoints["h1_relative_mdd"]["mde_for_threshold"] > 0.20
+        and endpoints["h1_relative_mdd"]["power_at_threshold"] < 0.10,
+        str(endpoints["h1_relative_mdd"]),
+    )
+    check(
+        "rank-IC endpoint is better scaled but underpowered",
+        endpoints["box_ic_1"]["mde_80"] < 0.03
+        and endpoints["box_ic_1"]["power_at_observed"] < 0.80,
+        str(endpoints["box_ic_1"]),
+    )
+    check(
+        "top-k endpoint is underpowered",
+        endpoints["box_topk_1"]["power_at_observed"] < 0.20,
+        str(endpoints["box_topk_1"]),
+    )
+    check(
+        "ellipsoid stability at kappa=20 is adequately powered",
+        endpoints["ellipsoid_stability_20"]["adequately_powered"] is True
+        and endpoints["ellipsoid_stability_20"]["power_at_observed"] > 0.95,
+        str(endpoints["ellipsoid_stability_20"]),
+    )
+    check(
+        "only the ellipsoid stability endpoint is adequately powered",
+        adequacy["summary"]["adequately_powered"] == ["ellipsoid_stability_20"],
+        str(adequacy["summary"]["adequately_powered"]),
+    )
+
     for pattern in ("*holdout*", "*v2_holdout*", "*v3_holdout*"):
         for directory in (ROOT / "results" / "tables", PUBLISHED, _DATA_DIR):
             matches = list(directory.glob(pattern)) if directory.exists() else []
@@ -304,6 +336,28 @@ def main() -> int:
             ),
             dec_stability.group(1),
         )
+
+    val_block = re.search(r"#let val = \(", numbers)
+    check("paper val block present", val_block is not None)
+    if val_block is not None:
+        for field, endpoint, key in (
+            ("ic_mde", "box_ic_1", "mde_80"),
+            ("ic_power", "box_ic_1", "power_at_observed"),
+            ("ellstab20_power", "ellipsoid_stability_20", "power_at_observed"),
+            ("h1_mde_thr", "h1_relative_mdd", "mde_for_threshold"),
+        ):
+            match = re.search(rf"  {field}: ([-\d.]+)", numbers)
+            check(
+                f"paper val {field} present",
+                match is not None,
+                field,
+            )
+            if match is not None:
+                check(
+                    f"paper val {field} matches adequacy",
+                    _close(float(match.group(1)), float(endpoints[endpoint][key])),
+                    f"{match.group(1)} vs {endpoints[endpoint][key]}",
+                )
 
     failures = [item for item in checks if not item[1]]
     for name, ok, detail in checks:

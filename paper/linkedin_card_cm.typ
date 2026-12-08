@@ -13,7 +13,12 @@
 #let rule = rgb("#dddddd")
 
 #set page(width: 160mm, height: 200mm, margin: 10mm, fill: paper)
-#set text(font: "New Computer Modern", size: 9pt, fill: ink, lang: "en")
+#set text(
+  font: ("Times New Roman", "Nimbus Roman", "Liberation Serif", "DejaVu Serif"),
+  size: 9pt,
+  fill: ink,
+  lang: "en",
+)
 #set par(justify: false, leading: 0.55em, spacing: 0.6em)
 
 #let fmt(x, digits) = {
@@ -49,15 +54,15 @@
 
 #v(2mm)
 
-#kicker[DECISION RELIABILITY FOR FINANCIAL ML · 72 US ETFs · 2010–2024]
+#kicker[MODEL RISK & DECISION VALIDATION FOR FINANCIAL ML · 72 US ETFs · 2010–2024]
 
 #v(4mm)
-#text(size: 24pt, weight: "bold", fill: ink)[My robust optimizer was active.]
+#text(size: 24pt, weight: "bold", fill: ink)[The decision changed.]
 #v(0.1em)
-#text(size: 24pt, weight: "bold", fill: blue)[It just wasn't informative.]
+#text(size: 24pt, weight: "bold", fill: blue)[The validation could not see it.]
 
 #v(1.5mm)
-#text(size: 10.5pt, fill: muted)[What I measured instead of another Sharpe ratio.]
+#text(size: 10.5pt, fill: muted)[A model-risk case study in uncertainty-aware allocation.]
 
 #v(4mm)
 #finding-box(
@@ -88,11 +93,11 @@
 
 #v(3.4mm)
 #block(width: 100%, fill: blue, inset: (x: 8pt, y: 6pt), radius: 3pt)[
-  #text(size: 11.8pt, weight: "bold", fill: white)[A robustness claim needs a direction and an instrument.]
+  #text(size: 11.8pt, weight: "bold", fill: white)[A robustness claim needs a direction, an instrument, and a test that can see it.]
   #v(0.15em)
   #text(size: 8.2pt, fill: rgb("#dce8f3"))[
-    My 20% tail rule had ≈5% power. The holdout is still untouched. #linebreak()
-    Pre-registered result kept; the audit is post-hoc and labelled.
+    Rank-IC MDE #fmt(val.ic_mde, 3) · power #pct(val.ic_power, 0) · top-k power #pct(val.topk_power, 0). #linebreak()
+    High residual risk for the robustness-overlay use; research diagnostic only.
   ]
 ]
 
@@ -112,6 +117,7 @@
   )
   #v(0.5mm)
   #text(size: 6.6pt, fill: rgb("#8a8a8a"))[
-    Not investment advice. No alpha claim. No live deployment. Current-listed; not survivorship-free.
+    Not investment advice. No alpha or compliance claim. No live deployment. Current-listed; not
+    survivorship-free. Owner-only review; no independent validation.
   ]
 ]

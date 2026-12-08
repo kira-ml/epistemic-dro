@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "epistemic-dro"
-version = "1.1.0"
-description = "Epistemic-aware distributionally robust mean-CVaR portfolio research prototype"
+version = "2.1.0"
+description = "Model-risk validation and decision-reliability research prototype for an uncertainty-aware mean-CVaR portfolio"
 requires-python = ">=3.10"
 readme = "README.md"
 authors = [{ name = "Ken Ira Talingting" }]

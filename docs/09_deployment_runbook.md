@@ -1,8 +1,9 @@
 ﻿# Deployment Runbook — Epistemic-Aware DRO
 
 **Status:** N/A — research prototype, no deployment<br>
-**Authority:** `04_decision_log.md` DEC-20261027-005 ("No live deployment")<br>
-**Last updated:** 2026-11-02
+**Authority:** `04_decision_log.md` DEC-20261027-005 ("No live deployment") and DEC-20261208-003
+("reject for use as a robustness overlay")<br>
+**Last updated:** 2026-12-08
 
 This project does not deploy a model. There is no live trading, no execution, no capital allocation, and no user-facing decision. The v1 universe is ETFs and the claim is a methods study, which does not change the no-deployment scope. This file exists so that the absence is documented rather than forgotten, and so that any future pivot to deployment has a starting checklist.
 
@@ -12,7 +13,12 @@ The following would be required **before any deployment** (mapped to standard pr
 
 - [ ] G4 readiness checklist from the local operating manual complete.
 - [ ] Risk class re-classified from **Medium** (research) to **High** (live capital); new safeguards required.
+- [ ] The validation decision in `22_model_risk_validation.md` reversed by evidence, not by preference. The
+      current decision is **reject for use as a robustness overlay**.
 - [ ] Independent validation on data the model has never seen.
+- [ ] A pre-registered decision-level endpoint with a declared MDE and at least 80% power at the economic
+      threshold.
+- [ ] A challenger benchmark that the model beats on decision quality, not only on portfolio profile.
 - [ ] Execution model (slippage, market impact) beyond the linear 10 bps assumption.
 - [ ] Model registry and versioned artifact.
 - [ ] Shadow mode with logged predictions compared against outcomes.

@@ -236,6 +236,81 @@ def _decision_block() -> list[str]:
     return ["#let dec = (", body, ")"]
 
 
+def _validation_block() -> list[str]:
+    """Build the ``val`` record for the validation-adequacy numbers."""
+    adequacy = _load("validation_adequacy.json")
+    endpoints = adequacy["endpoints"]
+
+    def row(name: str, field: str) -> float:
+        return _get(endpoints, name, field)
+
+    def ci(name: str, index: int) -> float:
+        values = endpoints.get(name, {}).get("ci90", [])
+        if len(values) != 2:
+            return float("nan")
+        return float(values[index])
+
+    fields: dict[str, float] = {
+        "months": _get(adequacy, "design", "months"),
+        "alpha": _get(adequacy, "design", "alpha_one_sided"),
+        "power": _get(adequacy, "design", "power"),
+        "n_endpoints": float(len(endpoints)),
+        "n_powered": float(len(adequacy["summary"]["adequately_powered"])),
+        "h1_effect": row("h1_relative_mdd", "effect"),
+        "h1_se": row("h1_relative_mdd", "standard_error"),
+        "h1_lo": ci("h1_relative_mdd", 0),
+        "h1_hi": ci("h1_relative_mdd", 1),
+        "h1_mde": row("h1_relative_mdd", "mde_80"),
+        "h1_mde_thr": row("h1_relative_mdd", "mde_for_threshold"),
+        "h1_power": row("h1_relative_mdd", "power_at_observed"),
+        "h1_power_thr": row("h1_relative_mdd", "power_at_threshold"),
+        "ic_effect": row("box_ic_1", "effect"),
+        "ic_se": row("box_ic_1", "standard_error"),
+        "ic_lo": ci("box_ic_1", 0),
+        "ic_hi": ci("box_ic_1", 1),
+        "ic_mde": row("box_ic_1", "mde_80"),
+        "ic_power": row("box_ic_1", "power_at_observed"),
+        "ic_n80": row("box_ic_1", "required_n_80"),
+        "topk_effect": row("box_topk_1", "effect"),
+        "topk_lo": ci("box_topk_1", 0),
+        "topk_hi": ci("box_topk_1", 1),
+        "topk_mde": row("box_topk_1", "mde_80"),
+        "topk_power": row("box_topk_1", "power_at_observed"),
+        "topk_n80": row("box_topk_1", "required_n_80"),
+        "boxstab1_effect": row("box_stability_1", "effect"),
+        "boxstab1_lo": ci("box_stability_1", 0),
+        "boxstab1_hi": ci("box_stability_1", 1),
+        "boxstab1_mde": row("box_stability_1", "mde_80"),
+        "boxstab1_power": row("box_stability_1", "power_at_observed"),
+        "boxstab1_n80": row("box_stability_1", "required_n_80"),
+        "boxstab5_effect": row("box_stability_5", "effect"),
+        "boxstab5_lo": ci("box_stability_5", 0),
+        "boxstab5_hi": ci("box_stability_5", 1),
+        "boxstab5_mde": row("box_stability_5", "mde_80"),
+        "boxstab5_power": row("box_stability_5", "power_at_observed"),
+        "boxstab5_n80": row("box_stability_5", "required_n_80"),
+        "ellstab5_effect": row("ellipsoid_stability_5", "effect"),
+        "ellstab5_lo": ci("ellipsoid_stability_5", 0),
+        "ellstab5_hi": ci("ellipsoid_stability_5", 1),
+        "ellstab5_mde": row("ellipsoid_stability_5", "mde_80"),
+        "ellstab5_power": row("ellipsoid_stability_5", "power_at_observed"),
+        "ellstab5_n80": row("ellipsoid_stability_5", "required_n_80"),
+        "ellstab20_effect": row("ellipsoid_stability_20", "effect"),
+        "ellstab20_lo": ci("ellipsoid_stability_20", 0),
+        "ellstab20_hi": ci("ellipsoid_stability_20", 1),
+        "ellstab20_mde": row("ellipsoid_stability_20", "mde_80"),
+        "ellstab20_power": row("ellipsoid_stability_20", "power_at_observed"),
+        "ellstab20_n80": row("ellipsoid_stability_20", "required_n_80"),
+    }
+    missing = [
+        name for name, value in fields.items() if not isinstance(value, float) or value != value
+    ]
+    if missing:
+        raise ValueError(f"validation numbers contain missing values: {missing}")
+    body = ",\n".join(f"  {name}: {value:.12f}" for name, value in fields.items())
+    return ["#let val = (", body, ")"]
+
+
 def build_numbers() -> None:
     v1 = _load("dro_experiment_summary.json")
     v1_analysis = _load("dro_experiment_analysis.json")
@@ -318,6 +393,7 @@ def build_numbers() -> None:
         f"#let effect = (mom_ic: {e_mom['mean_ic']:.12f}, mom_ci: ({e_mom['block_ci90'][0]:.12f}, {e_mom['block_ci90'][1]:.12f}), vol_ic: {e_vol['mean_ic']:.12f}, vol_ci: ({e_vol['block_ci90'][0]:.12f}, {e_vol['block_ci90'][1]:.12f}), down_ic: {e_down['mean_ic']:.12f}, down_ci: ({e_down['block_ci90'][0]:.12f}, {e_down['block_ci90'][1]:.12f}), v2_ic: {e_v2['mean_ic']:.12f}, v2_ci: ({e_v2['block_ci90'][0]:.12f}, {e_v2['block_ci90'][1]:.12f}), v3_ic: {e_v3['mean_ic']:.12f}, v3_ci: ({e_v3['block_ci90'][0]:.12f}, {e_v3['block_ci90'][1]:.12f}), trail_ic: {e_trail['mean_ic']:.12f}, trail_ci: ({e_trail['block_ci90'][0]:.12f}, {e_trail['block_ci90'][1]:.12f}))",
     ]
     lines.extend(_decision_block())
+    lines.extend(_validation_block())
     GENERATED.mkdir(parents=True, exist_ok=True)
     (GENERATED / "numbers.typ").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -332,7 +408,14 @@ def _style() -> None:
             "text.color": "#202020",
             "xtick.color": "#4a4a4a",
             "ytick.color": "#4a4a4a",
-            "font.family": "DejaVu Sans",
+            "font.family": "serif",
+            "font.serif": [
+                "Times New Roman",
+                "Nimbus Roman",
+                "Liberation Serif",
+                "DejaVu Serif",
+            ],
+            "mathtext.fontset": "stix",
             "axes.spines.top": False,
             "axes.spines.right": False,
         }
@@ -550,9 +633,9 @@ def build_figures() -> None:
 
 
 def build_linkedin_card() -> None:
-    """Render the Computer Modern card from Typst, then rasterize it.
+    """Render the Times card from Typst, then rasterize it.
 
-    The old matplotlib card used DejaVu Sans, so it drifted from the paper's
+    The old matplotlib card used a sans font, so it drifted from the paper's
     typography. The Typst source is now the single source of truth for the card.
     """
     import pymupdf
@@ -568,8 +651,7 @@ def build_linkedin_card() -> None:
 
 
 # Legacy matplotlib card, kept for reference. The current card is built above
-# from linkedin_card_cm.typ so it uses the same New Computer Modern type as the
-# paper.
+# from linkedin_card_cm.typ so it uses the same Times type as the paper.
 def build_linkedin_card_legacy() -> None:
     _style()
     fig, ax = plt.subplots(figsize=(8.0, 10.0), dpi=180)
@@ -582,15 +664,15 @@ def build_linkedin_card_legacy() -> None:
     ax.text(
         0.07,
         0.94,
-        "EPISTEMIC-AWARE DRO  ·  72 US ETFs  ·  2010–2024  ·  WORKING PAPER",
+        "MODEL RISK & DECISION VALIDATION  ·  72 US ETFs  ·  2010–2024  ·  WORKING PAPER",
         fontsize=9,
         color="#6b6b6b",
-        family="DejaVu Sans",
+        family="serif",
     )
     ax.text(
         0.07,
         0.865,
-        "Three pre-registered attempts.",
+        "A model-risk validation case study.",
         fontsize=26,
         fontweight="bold",
         color="#1a1a1a",
@@ -598,13 +680,17 @@ def build_linkedin_card_legacy() -> None:
     ax.text(
         0.07,
         0.815,
-        "The holdout is still untouched.",
-        fontsize=26,
+        "The decision changed. The ranking did not.",
+        fontsize=24,
         fontweight="bold",
         color="#1f5c99",
     )
     ax.text(
-        0.07, 0.765, "What I learned trying to make uncertainty pay.", fontsize=12, color="#4a4a4a"
+        0.07,
+        0.765,
+        "Validation adequacy, challenger benchmarking, and a residual rating.",
+        fontsize=12,
+        color="#4a4a4a",
     )
 
     boxes = [
@@ -658,15 +744,15 @@ def build_linkedin_card_legacy() -> None:
     ax.text(
         0.10,
         0.205,
-        "Calibration ≠ information.  Gates > narratives.",
-        fontsize=14,
+        "Decision relevance ≠ decision quality.  Validation > narratives.",
+        fontsize=13,
         fontweight="bold",
         color="white",
     )
     ax.text(
         0.10,
         0.170,
-        "One completed result. Two pre-holdout stops. Zero holdout touches.",
+        "One active mechanism. One underpowered test. One high residual-risk rating.",
         fontsize=9.3,
         color="#dce8f3",
     )
@@ -681,7 +767,7 @@ def build_linkedin_card_legacy() -> None:
         "Paper CC BY 4.0",
         fontsize=8.5,
         color="#6b6b6b",
-        family="DejaVu Sans",
+        family="serif",
         ha="right",
     )
     ax.text(

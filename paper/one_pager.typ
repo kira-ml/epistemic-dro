@@ -1,7 +1,7 @@
 #import "generated/numbers.typ": *
 
-// Decision-reliability one-pager. Replaces the v1 layout: it imports the
-// generated numbers so it cannot drift from the paper.
+// Model-risk and decision-validation one-pager. Replaces the v1 layout: it
+// imports the generated numbers so it cannot drift from the paper.
 
 #let ivory = rgb("#F6F1E7")
 #let paper = rgb("#FBF8F2")
@@ -13,8 +13,8 @@
 #let rule = rgb("#CFC6B8")
 #let white = rgb("#FFFFFF")
 
-#let serif = ("New Computer Modern", "Liberation Serif")
-#let sans = ("Arial", "DejaVu Sans")
+#let serif = ("Times New Roman", "Nimbus Roman", "Liberation Serif")
+#let sans = ("Arial", "Liberation Sans", "DejaVu Sans")
 
 #set page(width: 210mm, height: 297mm, margin: 0pt, fill: ivory)
 #set text(font: serif, size: 8.4pt, fill: ink)
@@ -66,14 +66,14 @@
   #grid(
     columns: (1fr, auto),
     [
-      #label("DECISION RELIABILITY FOR FINANCIAL ML", color: rgb("#D9C7A6"))
+      #label("MODEL RISK & DECISION VALIDATION FOR FINANCIAL ML", color: rgb("#D9C7A6"))
       #v(0.2em)
       #text(font: serif, size: 15pt, weight: "bold", fill: white)[
         Robust to what? A penalty is not a protection.
       ]
     ],
     [
-      #align(right)[#text(font: sans, size: 6.4pt, fill: rgb("#D9C7A6"))[NOV 2026]]
+      #align(right)[#text(font: sans, size: 6.4pt, fill: rgb("#D9C7A6"))[DEC 2026]]
     ],
   )
 ]
@@ -133,6 +133,8 @@
           [It is a low-volatility tilt, not an information channel.],
           [Geometry, not radius, governs decision stability.],
           [The H1 rule had ≈5% power at its 20% threshold.],
+          [The rank-IC endpoint is better scaled but underpowered: 31% at the observed effect.],
+          [The model is high residual risk for the robustness-overlay use.],
         )
       ]
     ],
@@ -238,8 +240,10 @@
     columns: (1fr, auto),
     [
       #text(font: sans, size: 6.4pt, fill: slate)[
-        Post-hoc decision-level audit; the pre-registered v1 tests are unchanged. Methods study: no alpha,
-        stock-selection, survivorship-free, causal, or live-deployment claim. Not investment advice.
+        Post-hoc decision-level audit and post-hoc validation layer; the pre-registered v1 tests are
+        unchanged. Methods study: no alpha, stock-selection, survivorship-free, causal, or live-deployment
+        claim. The SR 11-7 / PRA SS1/23 mapping is structural, not a compliance claim. Owner-only review;
+        no independent validation. Not investment advice.
       ]
     ],
     [

@@ -3,10 +3,12 @@
 **Project ID:** EPI-DRO-2026-11<br>
 **Owner:** Ken Ira Talingting<br>
 **Date:** 2026-10-27<br>
-**Last updated:** 2026-11-02<br>
-**Status:** G0 passed (owner); G1 pivoted to ETF/factor methods study; G2–G4 pending<br>
-**Risk class:** Medium (research prototype; no live capital)<br>
-**Protocol version:** v1.1-rigor (v1.0-etf + 12-model addendum, 2026-11-02)
+**Last updated:** 2026-12-08<br>
+**Status:** G0 passed (owner); G1 pivoted to ETF/factor methods study; v1 confirmatory phase closed
+(H1/H3 fail, H2 pass); v2.0 decision-reliability edition; v2.1 model-risk validation edition<br>
+**Risk class:** Medium (research prototype; no live capital; High if deployed)<br>
+**Protocol version:** v1.1-rigor (v1.0-etf + 12-model addendum, 2026-11-02); validation layer v2.1,
+2026-12-08 (does not change the pre-registered tests)
 
 ---
 
@@ -19,6 +21,12 @@
 **Action that changes:** Include or exclude the uncertainty-aware DRO layer in the prototype. No live trading, no capital allocation, no deployment.
 
 **What this is not:** A security recommendation system, a live strategy, or a claim of alpha.
+
+**Validation decision (v2.1, 2026-12-08):** Whether the model is fit for use as a robustness overlay, and
+what evidence a decision-level validation must contain. The answer is no for the box model: it is active but
+directionally uninformative, a simpler volatility tilt matches the portfolio profile, and the ranking
+endpoint is underpowered at the observed effect. Residual model risk is **high** for the stated use. The model
+is accepted only as a research diagnostic. See `22_model_risk_validation.md`.
 
 ---
 
@@ -88,6 +96,21 @@ Max drawdown, CVaR95, turnover, max weight, leverage, short exposure, leakage ch
 - The ablation without the uncertainty layer does not reproduce the improvement.
 
 If these thresholds are not met, the honest conclusion is that the method did not demonstrate value under this protocol.
+
+### Validation acceptance criteria (v2.1, post-hoc framework)
+
+These criteria govern whether the model is fit for its intended use. They do not change H1–H3. They are the
+screen a future version must pass before any production claim:
+
+| Criterion | Requirement | Current result |
+|---|---|---|
+| Conceptual soundness | The mechanism has a sign, not only a scale | Fail: symmetric scale has no direction; alignment near zero |
+| Decision relevance | Activation > 0.20 and decision divergence > 2% | Pass: $A(1)=0.516$; 5.7% |
+| Decision quality | Positive $\Delta$IC with a 90% interval excluding zero | Fail: +0.0106 [−0.0039, +0.0259] |
+| Challenger | The model beats a simpler scale on decision quality or parsimony | Fail: trailing-vol tilt matches the profile with lower turnover |
+| Validation adequacy | Declared endpoint with at least 80% power at the economic threshold | Fail: H1 rule 5% power at 20%; rank-IC 31% at the observed effect |
+| Independence | Independent validator and review record | Not met: owner-only review |
+| Monitoring | Failure signals defined and owned | Defined; not live |
 
 **Power note (ETF pivot):** a 50–100 ETF cross-section has less breadth and lower dispersion than a 150–200 stock cross-section. The thresholds are unchanged, but the report must include a power/breadth limitation and must not attribute a null result to the method without acknowledging the narrower universe.
 
@@ -174,10 +197,10 @@ Stop or pivot if:
 |---|---|---|---|
 | Oct 27–31 | G0/G1 | Charter, data decision, repo, smoke test | **G0 passed; data decision missed → pivot executed** |
 | Nov 1–7 | G1 | ETF data pipeline, leakage audit, splits, baselines | **In progress** |
-| Nov 8–14 | G2 | ML + uncertainty, calibration, first OOS results | Pending |
-| Nov 15–21 | G3 | DRO + CVaR + costs, ablations | Pending |
-| Nov 22–28 | G4 | Stress tests, report, model card, repo polish | Pending |
-| Nov 29–30 | Buffer | Final review | Pending |
+| Nov 8–14 | G2 | ML + uncertainty, calibration, first OOS results | Complete (reduced M1) |
+| Nov 15–21 | G3 | DRO + CVaR + costs, ablations | Complete (H1/H3 fail, H2 pass) |
+| Nov 22–28 | G4 | Stress tests, report, model card, repo polish | Complete (research close; no deployment) |
+| Nov 29–30 | Buffer | Final review | Complete (v1 closed; v2.0/v2.1 post-hoc) |
 
 Docs were frozen on 2026-11-02 (`docs-freeze-v1`), and the rigor addendum was frozen as `docs-freeze-v1.1`. The freeze protects the protocol; it does not mark G1–G4 as passed.
 

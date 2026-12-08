@@ -3,7 +3,7 @@
 **Status:** PIVOTED — ETF/factor methods study (DEC-20261102-001); **snapshot built 2026-11-02; G1 audit in progress**<br>
 **Owner:** Ken Ira Talingting<br>
 **Decision date:** 2026-11-02<br>
-**Last updated:** 2026-11-02
+**Last updated:** 2026-12-08
 
 > **Scope change.** No point-in-time stock-level source was secured by the
 > 2026-10-31 deadline. Charter §9 kill criterion 1 was executed: v1 uses a
@@ -121,7 +121,7 @@ Exact filenames and provider mappings belong in the loader and `data/raw/MANIFES
 | Universe leakage | PIT eligibility, no backfill before inception | **PASS** — 0 eligible rows before inception |
 | Closure leakage | Closed ETFs remain until closure; omission disclosed | **DISCLOSED, not eliminated** — current-listed universe |
 | Metadata leakage | Expense ratio / yield not treated as PIT without history | **PASS** — fields null and excluded by the vintage check |
-| Benchmark contamination | No test-period data in model selection | **PENDING** — confirmatory run not started |
+| Benchmark contamination | No test-period data in model selection | **PASS** - walk-forward split; no random splits; final holdout untouched |
 | Duplicate leakage | Deduplicate by security/date before splitting | **PASS** — 0 duplicates in prices/returns/universe |
 
 The code-level guard lives in `src/epistemic_dro/leakage.py`; tests live in `tests/test_leakage.py`.

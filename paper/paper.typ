@@ -18,13 +18,15 @@
 #let flag(x) = if x >= 0.5 { "stable" } else { "scheme-dependent" }
 
 #set document(
-  title: "Robust to what?",
+  title: "Robust to what? Decision validation of an uncertainty-aware portfolio model",
   author: "Ken Ira Lacson Talingting",
   keywords: (
+    "model risk management",
+    "model validation",
     "decision reliability",
     "distributionally robust optimization",
     "CVaR",
-    "uncertainty",
+    "validation adequacy",
     "negative result",
     "ETFs",
   ),
@@ -41,7 +43,12 @@
     )
   ],
 )
-#set text(font: "New Computer Modern", size: 10.4pt, lang: "en", hyphenate: true)
+#set text(
+  font: ("Times New Roman", "Nimbus Roman", "Liberation Serif", "DejaVu Serif"),
+  size: 10.4pt,
+  lang: "en",
+  hyphenate: true,
+)
 #set par(justify: true, leading: 0.68em, spacing: 1.0em)
 #set heading(numbering: "1.1")
 #show heading.where(level: 1): it => block(above: 1.5em, below: 0.5em)[
@@ -57,6 +64,11 @@
 #set figure(numbering: "1")
 #set math.equation(numbering: "(1)")
 #set table(stroke: none, inset: (x: 4pt, y: 3pt))
+#show table: it => {
+  set text(hyphenate: false)
+  set par(justify: false)
+  it
+}
 #show figure.caption: it => block(width: 100%, above: 0.4em)[
   #set text(size: 8.6pt)
   #set par(justify: false, leading: 0.55em)
@@ -71,12 +83,13 @@
   #text(size: 20pt, weight: "bold")[Robust to what?]
   #v(0.25em)
   #text(size: 11pt)[
-    Direction and power in uncertainty-aware portfolio decisions
+    Model risk, decision reliability, and the power to detect a
+    decision-relevant effect
   ]
   #v(0.85em)
   #text(size: 10pt)[Ken Ira Lacson Talingting]
   #v(0.10em)
-  #text(size: 8.5pt, fill: luma(100))[Working paper v2 · November 2026]
+  #text(size: 8.5pt, fill: luma(100))[Working paper v2.1 · December 2026]
 ]
 
 #v(0.8em)
@@ -89,14 +102,16 @@
 )[
   #set text(size: 9pt)
   #set par(leading: 0.62em)
-  *Status: a methods study with a negative result, not a strategy.* The pre-registered portfolio tests were
-  frozen before the analysis and are unchanged: the tail-improvement test and the uncertainty ablation fail,
-  and the Sharpe non-inferiority guardrail passes. The new material is a post-hoc decision-level audit that
-  explains the null and quantifies the power of the test that produced it. The 2025–2026 holdout was never
-  touched. This is a study of 72 US-listed ETFs; it makes no alpha, stock-selection, causal, or
-  live-deployment claim. Nothing here is investment advice. *Review status:* not peer-reviewed; one external
-  reviewer with an applied-mathematics and machine-learning background provided comments. No finance or
-  portfolio-risk referee has reviewed the paper.
+  *Status: a model-risk validation case study with a negative result, not a strategy.* The pre-registered
+  portfolio tests were frozen before the analysis and are unchanged: the tail-improvement test and the
+  uncertainty ablation fail, and the Sharpe non-inferiority guardrail passes. The new material is a post-hoc
+  decision-level audit and a validation-adequacy assessment that explain the null and quantify the power of
+  the test that produced it. The 2025–2026 holdout was never touched. This is a study of 72 US-listed ETFs;
+  it makes no alpha, stock-selection, causal, or live-deployment claim. Nothing here is investment advice.
+  *Validation status:* the study is structured to the elements of SR 11-7 and PRA SS1/23, but it is not a
+  regulatory filing, an independent validation, or an approval for production use. *Review status:* not
+  peer-reviewed; one external reviewer with an applied-mathematics and machine-learning background provided
+  comments. No finance or portfolio-risk referee has reviewed the paper.
 ]
 
 #v(0.7em)
@@ -105,8 +120,8 @@
   #set text(size: 9.5pt)
   #set par(leading: 0.64em)
   *Abstract.* Robust portfolio construction is sold as protection against estimation error. This paper
-  shows that the protection is conditional in three ways that the literature rarely checks, and it measures
-  all three on a frozen panel of 72 US-listed ETFs.
+  shows that the protection is conditional in four ways that the literature rarely checks, and it measures
+  all four on a frozen panel of 72 US-listed ETFs.
 
   *Direction.* A box ambiguity set over the mean penalizes each asset by its own uncertainty scale. For a
   long-only, fully invested book the penalty is invariant to any common shift of the forecasts, so it can
@@ -137,9 +152,20 @@
   block bootstraps at 3, 6, 12, and 24 months, so the failure is not a resampling artifact; it is a
   specification problem.
 
-  The contribution is the audit: two diagnostics (activation and alignment), a geometry contrast, two
-  propositions, one power calculation, and a decision-level endpoint that is better powered than the
-  portfolio-level test it replaces.
+  *Validation.* Regulated finance evaluates a model on conceptual soundness, outcomes analysis, benchmarking,
+  sensitivity, monitoring, and independent challenge, not on a backtest alone. We recast the study as a
+  decision-validation case: a model inventory and potential tier, a validation-question map, a challenger
+  benchmark, a findings register, and a residual model-risk rating. The central validation finding is that
+  a test must be able to see the decision it validates. The pre-registered drawdown rule needed a true
+  improvement of #pct(val.h1_mde_thr, 1) to have 80% power at its own 20% threshold. The rank-IC endpoint
+  resolves #fmt(val.ic_mde, 3) IC at 80% power but has only #pct(val.ic_power, 0) power at the observed
+  #fmt(val.ic_effect, 3); the top-k endpoint is worse. The ellipsoidal stability gain at $kappa = 20$ is the
+  one adequately powered decision effect (#pct(val.ellstab20_power, 0) power). We rate the model high residual
+  risk for use as a robustness overlay and acceptable only as a research diagnostic.
+
+  The contribution is the audit: two diagnostics (activation and alignment), a geometry contrast, three
+  propositions, a validation-adequacy criterion, a findings register, and a decision-level endpoint whose
+  power is reported rather than assumed.
 ]
 
 #v(0.5em)
@@ -177,9 +203,9 @@ decision-level audit finds no gain, which is that bound seen at the level where 
 *The measurement.* The paper introduces two diagnostics that any uncertainty-aware portfolio study can
 report: the *activation ratio* (how large the penalty is relative to the signal's cross-sectional
 dispersion) and the *alignment* (the cross-sectional correlation between the forecast and its scale). It
-also reports a *decision-level* endpoint — the rank IC and top-$k$ spread of the robust score — which is far
-better powered than the portfolio-level test, because it uses 179 cross-sections of ~70 assets rather than
-179 portfolio returns.
+also reports a *decision-level* endpoint — the rank IC and top-$k$ spread of the robust score — which uses
+179 cross-sections of ~70 assets rather than 179 portfolio returns. More cross-sections do not automatically
+buy power; whether they do is an empirical property of the endpoint, and the paper reports it.
 
 *The power problem.* The pre-registered rule was that the lower 90% bound of the relative max-drawdown
 improvement must exceed 20%. That is not a test of a 20% improvement; it is a test that the improvement is at
@@ -188,8 +214,40 @@ therefore partly a specification failure: the rule fused an economic threshold a
 fusion made the test nearly impossible to pass. The same problem appeared in a different guise in two
 subsequent attempts, where an information gate with no detectable power stopped the work before the holdout.
 
-The two failures share a shape. A robustness claim needs a *direction* and an *instrument*. This study had a
-penalty without direction and a gate without power, and it measured both.
+*The validation problem.* In regulated finance the question is not only whether the strategy works, but
+whether the model is fit for its intended use and whether the evidence is strong enough to support that
+judgment. Model risk management asks for conceptual soundness, outcomes analysis, benchmarking, sensitivity,
+monitoring, and independent challenge [19-22]. Those tests are usually applied to the portfolio outcome. This
+paper applies them to the decision map. The distinction is not semantic: a model can be *decision-material*
+— it changes the book — and *decision-useless* — the change does not improve the ordering. A validation that
+only tests the portfolio outcome can miss both. The same premise, that the decision rather than the forecast
+is the unit of evaluation, underlies decision-focused learning [23].
+
+The failures share a shape. A robustness claim needs a *direction*, an *instrument*, and a *test that can
+see it*. This study had a penalty without direction, a gate without power, and a validation whose adequacy
+was assumed rather than measured. It measures all three.
+
+The contributions are therefore:
+
++ *Theory.* A box ambiguity set over the mean is invariant to the common component of the scale
+  (Proposition 1), and a symmetric scale penalty is a mean-preserving spread of the score (Proposition 2).
+  In the cap-active regime the decision is a selection whose reliability is governed by the boundary gap
+  (Proposition 3).
+
++ *Diagnostics.* Activation and alignment separate an inactive mechanism from an active but uninformative
+  one. Both are reported before any verdict.
+
++ *Geometry.* A concentration penalty reduces decision dispersion while a ranking penalty does not. The
+  geometry of the ambiguity set determines what the decision can learn; the radius does not.
+
++ *Validation adequacy.* Every endpoint carries its minimum detectable effect and its power at the observed
+  effect. The paper shows that the pre-registered portfolio rule could not resolve its own threshold, and
+  that the decision-level ranking endpoint is better scaled but still underpowered for the observed effect.
+  A null is reported as a bound, not as an absence.
+
++ *Validation practice.* A model inventory and potential tier, a validation-question map keyed to SR 11-7
+  and PRA SS1/23, a challenger benchmark, a findings register, a residual model-risk rating, and conditions
+  for use.
 
 // ---------------------------------------------------------------------------
 // 2
@@ -357,6 +415,113 @@ path functional and an iid resample of months destroys the clustering that creat
 // 3
 // ---------------------------------------------------------------------------
 
+= Validation lens: from model risk to decision risk
+
+A model risk function asks a different question from a research paper. The paper asks whether the strategy
+works. The validator asks whether the model is fit for its intended use, whether its conceptual basis is
+sound, whether it beats simpler alternatives, whether its failure modes are detectable, and whether the
+evidence is strong enough to support the decision it informs. In regulated finance these questions are
+formalized in SR 11-7 and PRA SS1/23 [19, 20]; the labels differ, but the structure is common: conceptual
+soundness, implementation, outcomes analysis, benchmarking, sensitivity, monitoring, and independent
+challenge.
+
+This paper is a validation case study of an ML-driven portfolio decision. The model is an uncertainty-aware
+mean-CVaR allocator: a Ridge return forecast, a bootstrap scale, and a box ambiguity set. The intended use
+is a robustness overlay for a long-only, fully invested ETF book. The validation question is not "does it
+have a higher Sharpe?" but "does the uncertainty layer change the decision in a direction that improves it,
+and could this design detect that change?" @tab-inventory records the inventory entry.
+
+#figure(
+  block(width: 100%)[
+    #set text(size: 9.2pt)
+    #table(
+    columns: (1.15fr, 2.55fr),
+    align: (left, left),
+    inset: (x: 4pt, y: 3.5pt),
+    stroke: none,
+    table.hline(stroke: 0.8pt),
+    table.header([*Field*], [*Entry*]),
+    table.hline(stroke: 0.4pt),
+    [Model ID], [EPI-DRO-M1 v1.0; owner: Ken Ira Talingting],
+    [Intended use], [Decision-support for a long-only, fully invested ETF book; uncertainty-aware mean-CVaR allocation],
+    [Potential tier], [Tier 2 (decision-support; material to the book) if deployed],
+    [Current tier], [Tier 3 (research prototype; no live capital)],
+    [Materiality], [Changes #pct(dec.div1, 1) of the book per month at $kappa=1$ and #pct(dec.div5, 1) at $kappa=5$; adds #fmt(dec.turn1 - dec.turn0, 2)$times$ annualized turnover, under #fmt((dec.turn1 - dec.turn0) * 10, 1) bp/yr at 10 bps one-way],
+    [Dependencies], [13-feature Ridge; five-draw date-block bootstrap; CVXPY/CLARABEL; frozen PIT snapshot],
+    [Validation decision], [Reject for use as a robustness overlay; accept as a research diagnostic],
+    [Residual model risk], [High for the stated use; see @tab-findings],
+    table.hline(stroke: 0.8pt),
+    )
+  ],
+  caption: [Model inventory entry and validation disposition. The tier is potential, not actual: the project has no live capital. Materiality is decision-level churn, not assets under management.],
+) <tab-inventory>
+
+The validation questions follow the order in which a validator has to answer them. @tab-questions maps
+each question to the artifact that answers it. The order matters: a null from an inactive mechanism is
+uninformative, so decision relevance is established before decision quality.
+
+#figure(
+  block(width: 100%)[
+    #set text(size: 9.0pt)
+    #table(
+    columns: (0.3fr, 1.8fr, 1.7fr, 1.6fr),
+    align: (left, left, left, left),
+    inset: (x: 4pt, y: 3.5pt),
+    stroke: none,
+    table.hline(stroke: 0.8pt),
+    table.header([*ID*], [*Validation question*], [*Evidence*], [*Finding*]),
+    table.hline(stroke: 0.4pt),
+    [V1], [Is the mechanism conceptually sound?], [Propositions 1–3; `docs/21`], [Partial: invariance is sound; a symmetric scale has no direction],
+    [V2], [Is the implementation faithful?], [Tests, fatal solver policy, reproducibility], [Pass],
+    [V3], [Does the model change the decision?], [Activation, decision divergence], [Pass: $A(1)=#fmt(dec.A1, 2)$; #pct(dec.div1, 1) of the book per month],
+    [V4], [Does the change improve the decision?], [Alignment, $Delta$IC, top-$k$ spread], [Fail: no detectable improvement],
+    [V5], [Does it beat a simpler challenger?], [Trailing-volatility comparator], [Fail on parsimony: same profile, lower turnover],
+    [V6], [Could the validation detect a decision-relevant effect?], [MDE and power, @tab-adequacy], [Partial: endpoint-specific],
+    [V7], [Is the model independently validated and monitored?], [Review record; monitoring plan], [Not met: owner-only review; monitoring defined but not live],
+    table.hline(stroke: 0.8pt),
+    )
+  ],
+  caption: [Validation questions and findings. V3 must pass before V4 is interpretable. The finding column is a disposition, not a score.],
+) <tab-questions>
+
+@tab-regmap places the project against the elements that SR 11-7 and PRA SS1/23 require. The mapping is
+structural, not evidentiary: it shows where the project sits, not that it satisfies a regulatory standard.
+
+#figure(
+  block(width: 100%)[
+    #set text(size: 8.2pt)
+    #table(
+    columns: (1.2fr, 1.8fr, 1.8fr, 0.7fr),
+    align: (left, left, left, left),
+    inset: (x: 4pt, y: 3.5pt),
+    stroke: none,
+    table.hline(stroke: 0.8pt),
+    table.header([*Element*], [*Question*], [*Artifact in this project*], [*Result*]),
+    table.hline(stroke: 0.4pt),
+    [Development, implementation, use], [Is the model specified, implemented, and used as intended?], [Model card, code, tests, fatal solver policy], [Pass],
+    [Conceptual soundness], [Is the mechanism plausible and internally consistent?], [Propositions 1–3; axiomatic spec], [Partial],
+    [Outcomes analysis], [Do outcomes support the intended use?], [Walk-forward H1–H3; block bootstrap], [Fail on H1/H3; pass H2],
+    [Benchmarking / challenger], [Does a simpler model do as well?], [Trailing-volatility comparator], [Fail on parsimony],
+    [Sensitivity / stress], [Do conclusions survive plausible changes?], [Cost 5–50 bps; block grid; geometry], [Pass on costs and blocks; partial on geometry],
+    [Ongoing monitoring], [Are failure signals defined?], [Decision-reliability monitors], [Defined; not live],
+    [Independent validation], [Has an independent party challenged the model?], [Review record], [Not met],
+    [Governance and documentation], [Is the evidence traceable?], [Ledger, claim ledger, reproducibility], [Pass],
+    table.hline(stroke: 0.8pt),
+    )
+  ],
+  caption: [Structural mapping to the elements of SR 11-7 and PRA SS1/23. This is not a compliance attestation, an independent validation, or a regulatory filing.],
+) <tab-regmap>
+
+Three consequences follow. First, the model is *decision-material*: it changes a non-trivial share of the
+book, so a validation cannot dismiss it as a no-op. Second, it is not *decision-useful* on this data: the
+change is orthogonal to the realized ordering, and a simpler scale matches the portfolio profile. Third, the
+validation itself has to be validated: a test that cannot see a decision-relevant effect cannot support a
+null. The next sections supply the evidence for each claim.
+
+// ---------------------------------------------------------------------------
+// 4
+// ---------------------------------------------------------------------------
+
 = Apparatus
 
 *Data.* Two frozen snapshots of the same 72 current-listed equity ETFs. The 2024-12 snapshot carries the v1
@@ -382,9 +547,14 @@ fatal, with no equal-weight fallback.
 
 *What is pre-registered and what is not.* The portfolio tests H1 (tail improvement), H2 (Sharpe
 non-inferiority), and H3 (uncertainty ablation) were frozen before the v1 analysis and are unchanged. The
-decision-level audit, the ellipsoidal comparator, the block-bootstrap stress test, and the power calculation
-were designed after the v1 result was known. They are labelled post-hoc wherever they appear, and they
-explain the pre-registered result rather than replacing it.
+decision-level audit, the ellipsoidal comparator, the block-bootstrap stress test, the validation-adequacy
+calculation, and the model-risk rating were designed after the v1 result was known. They are labelled
+post-hoc wherever they appear, and they explain the pre-registered result rather than replacing it.
+
+*Validation evidence.* The validation draws on the frozen v1 run (179 months), the decision audit (179 dates
+$times$ two geometries), the challenger run (trailing 36-month volatility, mean-matched), the inference
+stress (iid plus stationary blocks at 3, 6, 12, and 24 months), and the adequacy calculation. All are
+computed from the staged aggregates; the 2025–2026 holdout is not used.
 
 // ---------------------------------------------------------------------------
 // 4
@@ -393,7 +563,7 @@ explain the pre-registered result rather than replacing it.
 = The penalty was active
 
 The first possible explanation of the null is that the ambiguity radius was too small to matter. It is not.
-Table @tab-active reports the activation and the decision divergence for the box geometry.
+@tab-active reports the activation and the decision divergence for the box geometry.
 
 #figure(
   table(
@@ -437,7 +607,7 @@ The mean cross-sectional alignment is #fmt(dec.align, 3) with a 90% block interv
 correlation swings between roughly $-0.8$ and $+0.7$ and changes sign from month to month. There is no
 stable relation between the forecast and its scale for the penalty to exploit.
 
-@eq-jensen predicts that the sign of the effect is set by that alignment. Table @tab-ic reports the
+@eq-jensen predicts that the sign of the effect is set by that alignment. @tab-ic reports the
 decision-level test.
 
 #figure(
@@ -551,7 +721,7 @@ simpler scale.
 = The decision changed; the outcome did not
 
 If the penalty changes #pct(dec.div1, 1) of the book per month without changing the ordering, the portfolio
-result should be flat. It is. Table @tab-perf reports the pre-registered comparison.
+result should be flat. It is. @tab-perf reports the pre-registered comparison.
 
 #figure(
   table(
@@ -567,11 +737,11 @@ result should be flat. It is. Table @tab-perf reports the pre-registered compari
     [1/N], [#fmt(v1.b1.sharpe, 3)], [#pct(v1.b1.mdd, 2)], [#pct(v1.b1.cvar, 2)], [#fmt(v1.b1.turnover, 2)],
     table.hline(stroke: 0.8pt),
   ),
-  caption: [Pre-registered v1 comparison, 2010–2024, 179 months, net of 10 bps. B5 uses zero sigma; with zero sigma it is mathematically identical to CVaR-only, so the DRO-versus-no-DRO leg is uninformative. The relevant comparison is M1 versus B5.],
+  caption: [Pre-registered v1 comparison, 2010-2024, 179 months, net of 10 bps. The intervals are the published iid bootstrap. B5 uses zero sigma; with zero sigma it is mathematically identical to CVaR-only, so the DRO-versus-no-DRO leg is uninformative. The relevant comparison is M1 versus B5.],
 ) <tab-perf>
 
 The uncertainty layer changes the decision and not the outcome. The pre-registered tests say so directly:
-H1 fails (relative max-drawdown difference #pct(v1_boot.rel_mdd_point, 1), 90% CI
+H1 fails (relative max-drawdown difference #pct(v1_boot.rel_mdd_point, 1), 90% iid CI
 #pct_ci(v1_boot.rel_mdd_ci.at(0), v1_boot.rel_mdd_ci.at(1), 1)); H3 fails (the ablation is within noise); H2
 passes its 0.20 non-inferiority margin (Sharpe difference #fmt(v1_boot.sharpe_diff, 3), 90% CI
 #ci(v1_boot.sharpe_ci.at(0), v1_boot.sharpe_ci.at(1), 3)). Passing H2 is not evidence of improvement; it is
@@ -591,9 +761,10 @@ The box penalty does not reliably reduce decision dispersion. At $kappa = 0$ the
 across bootstrap draws is #fmt(dec.stab0, 3); at $kappa = 1$ it changes by #fmt(dec.dstab1, 3) with a 90%
 interval #ci(dec.dstab1_lo, dec.dstab1_hi, 3); at $kappa = 5$ by #fmt(dec.dstab5, 3) with an interval
 #ci(dec.dstab5_lo, dec.dstab5_hi, 3). The interval includes zero at $kappa = 1$ and touches it at
-$kappa = 5$. The penalty compresses or expands the score but does not shrink the noise in it, which is what
-@eq-jensen and Proposition 3 imply. Stability and shrinkage are different operations, and a scale penalty
-performs only the second.
+$kappa = 5$. At the observed change the design had only #pct(val.boxstab1_power, 0) power, so this is a bound,
+not a precise zero. The penalty compresses or expands the score but does not shrink the noise in it, which is
+what @eq-jensen and Proposition 3 imply. Stability and shrinkage are different operations, and a scale
+penalty performs only the second.
 
 The ellipsoidal geometry behaves differently. Because it charges concentration, it pushes the book toward a
 smoother allocation, and a smoother allocation is less sensitive to which asset sits at the selection cut.
@@ -633,7 +804,7 @@ has roughly 5% power; the design would need a true effect near #pct(dec.mde_thr_
 effect is #pct(v1_boot.rel_mdd_point, 1). The test did not fail because the effect was absent; it failed
 because the rule asked for a larger effect than the design could resolve.
 
-Is the verdict an artifact of the resampling scheme? No. Table @tab-boot repeats the comparison under the
+Is the verdict an artifact of the resampling scheme? No. @tab-boot repeats the comparison under the
 published iid bootstrap and under stationary block bootstraps at 3, 6, 12, and 24 months.
 
 #figure(
@@ -671,9 +842,173 @@ stops were defensible decisions, not measurements, and the paper says so.
 // 8
 // ---------------------------------------------------------------------------
 
+= Validation adequacy: could the test see the decision?
+
+A validation finding is only as strong as the test that produced it. The previous section showed that the
+v1 portfolio rule was underpowered at its own threshold. The problem is not unique to portfolio tests. A
+decision-level endpoint can also be underpowered, and more cross-sections do not automatically buy power if
+the endpoint is noisy or the effect is small.
+
+For a one-sided test of $H_0: delta <= 0$ at level $alpha$, the effect detected with power $1-beta$ is
+
+$ "MDE" = (z_(1-alpha) + z_(1-beta)) "SE" , $
+
+the power at the observed effect is $Phi(|delta| \/ "SE" - z_(1-alpha))$, and the sample multiple needed to
+detect the observed effect is $("MDE" \/ |delta|)^2$ times the current sample. All three are design
+diagnostics, not estimates of the true effect. @tab-adequacy reports them for every endpoint in the
+paper.
+
+#figure(
+  block(width: 100%)[
+    #set text(size: 8.6pt)
+    #table(
+    columns: (1.9fr, auto, auto, auto, auto, auto),
+    align: (left, right, right, right, right, right),
+    inset: (x: 4pt, y: 3.5pt),
+    stroke: none,
+    table.hline(stroke: 0.8pt),
+    table.header([*Endpoint*], [*Observed*], [*90% CI*], [*MDE (80%)*], [*Power*], [*Months for 80%*]),
+    table.hline(stroke: 0.4pt),
+    [H1 relative MDD, 20% rule, block 6], [#pct(val.h1_effect, 1)], [#pct_ci(val.h1_lo, val.h1_hi, 1)], [#pct(val.h1_mde_thr, 1)], [#pct(val.h1_power_thr, 0) at 20%], [—],
+    [$Delta$IC, box $kappa=1$], [#fmt(val.ic_effect, 4)], [#ci(val.ic_lo, val.ic_hi, 4)], [#fmt(val.ic_mde, 4)], [#pct(val.ic_power, 0)], [#fmt(val.ic_n80, 0)],
+    [$Delta$ top-$k$, box $kappa=1$], [#fmt(val.topk_effect, 4)], [#ci(val.topk_lo, val.topk_hi, 4)], [#fmt(val.topk_mde, 4)], [#pct(val.topk_power, 0)], [#fmt(val.topk_n80, 0)],
+    [$Delta$ dispersion, box $kappa=1$], [#fmt(val.boxstab1_effect, 4)], [#ci(val.boxstab1_lo, val.boxstab1_hi, 4)], [#fmt(val.boxstab1_mde, 4)], [#pct(val.boxstab1_power, 0)], [#fmt(val.boxstab1_n80, 0)],
+    [$Delta$ dispersion, box $kappa=5$], [#fmt(val.boxstab5_effect, 4)], [#ci(val.boxstab5_lo, val.boxstab5_hi, 4)], [#fmt(val.boxstab5_mde, 4)], [#pct(val.boxstab5_power, 0)], [#fmt(val.boxstab5_n80, 0)],
+    [$Delta$ dispersion, ellipsoid $kappa=5$], [#fmt(val.ellstab5_effect, 4)], [#ci(val.ellstab5_lo, val.ellstab5_hi, 4)], [#fmt(val.ellstab5_mde, 4)], [#pct(val.ellstab5_power, 0)], [#fmt(val.ellstab5_n80, 0)],
+    [$Delta$ dispersion, ellipsoid $kappa=20$], [#fmt(val.ellstab20_effect, 4)], [#ci(val.ellstab20_lo, val.ellstab20_hi, 4)], [#fmt(val.ellstab20_mde, 4)], [#pct(val.ellstab20_power, 0)], [#fmt(val.ellstab20_n80, 0)],
+    table.hline(stroke: 0.8pt),
+    )
+  ],
+  caption: [Validation adequacy of the endpoints used in this paper. MDE is the true effect detected with 80% power by a one-sided 5% test; power is evaluated at the observed effect; months for 80% is the sample multiple needed to detect the observed effect. The H1 row is a threshold rule: its MDE is the 20% threshold plus the sampling margin, and a true effect at the threshold has 5% power by construction. It uses the block-6 scheme, the paper's default for path-dependent metrics; the pre-registered iid interval is #pct_ci(v1_boot.rel_mdd_ci.at(0), v1_boot.rel_mdd_ci.at(1), 1) with an MDE of #pct(dec.mde_thr_iid, 1).],
+) <tab-adequacy>
+
+Four readings follow.
+
++ *The portfolio rule was not a test of a 20% improvement.* It was a test that the improvement exceeds 20%
+  with 90% confidence. At 179 months it needs a true effect near #pct(val.h1_mde_thr, 1). A true effect of
+  exactly 20% has 5% power, by construction; this is why the observed #pct(val.h1_effect, 1) cannot be read
+  as evidence that the effect is absent.
+
++ *The rank-IC endpoint is better scaled, not adequately powered.* It resolves #fmt(val.ic_mde, 3) IC at 80%
+  power, which is a plausible decision-relevant difference, and it has #pct(val.ic_power, 0) power at the
+  observed #fmt(val.ic_effect, 4). It would need roughly #fmt(val.ic_n80, 0) months to detect that observed
+  effect. The correct conclusion is a bound: the data rule out a ranking improvement larger than about
+  #fmt(val.ic_mde, 3), not a ranking effect of any size.
+
++ *The top-$k$ endpoint is worse, not better.* With 21 held names, the selected-minus-rest return is too
+  noisy: the MDE is #fmt(val.topk_mde, 4) and the power at the observed effect is #pct(val.topk_power, 0).
+  A decision-level endpoint is not automatically a better endpoint. The choice of endpoint is an empirical
+  design question, and this one fails it.
+
++ *The ellipsoidal stability gain is the one adequately powered decision effect.* At $kappa=20$ the design
+  has #pct(val.ellstab20_power, 0) power at the observed #fmt(val.ellstab20_effect, 4), and about
+  #fmt(val.ellstab20_n80, 0) months would be needed to detect that effect at 80% power. This is why the
+  geometry result is the constructive result and the ranking null is not.
+
+The lesson is not that decision-level tests are always better powered than portfolio-level tests. It is that
+validation adequacy is *endpoint-specific*, and it must be reported. A pre-registration should declare the
+endpoint, the MDE, and the sample before the run. A post-hoc audit should report the power at the effect it
+actually observed. Without that, a null is a statement about the test, not about the model.
+
+// ---------------------------------------------------------------------------
+// 9
+// ---------------------------------------------------------------------------
+
+= Validation findings and model risk rating
+
+The evidence supports a validation decision, not only a research conclusion. @tab-findings records
+the findings with their severity, evidence, and disposition. The severities are owner assessments under the
+framework in `docs/22_model_risk_validation.md`; an independent committee would re-rate them.
+
+#figure(
+  block(width: 100%)[
+    #set text(size: 7.9pt)
+    #table(
+      columns: (0.3fr, 1.8fr, 0.45fr, 1.7fr, 1.25fr),
+      align: (left, left, left, left, left),
+      inset: (x: 4pt, y: 3.5pt),
+      stroke: none,
+      table.hline(stroke: 0.8pt),
+      table.header([*ID*], [*Finding*], [*Severity*], [*Evidence*], [*Disposition*]),
+      table.hline(stroke: 0.4pt),
+      [F-01], [Box penalty is active but directionally uninformative], [High],
+        [$A(1)=#fmt(dec.A1, 2)$; divergence #pct(dec.div1, 1); alignment #fmt(dec.align, 3) #ci(dec.align_lo, dec.align_hi, 3); $Delta$IC #fmt(dec.dic1, 4) #ci(dec.dic1_lo, dec.dic1_hi, 4)],
+        [Do not claim robustness; label as a volatility tilt],
+      [F-02], [Pre-registered H1 rule underpowered at its own threshold], [High],
+        [MDE #pct(dec.mde_thr_block, 1) for a 20% threshold; 5% power at 20%],
+        [Separate economic and statistical thresholds; declare MDE],
+      [F-03], [Ranking endpoint better scaled but still underpowered; top-$k$ worse], [Medium],
+        [$Delta$IC MDE #fmt(val.ic_mde, 3), power #pct(val.ic_power, 0); top-$k$ power #pct(val.topk_power, 0)],
+        [Use $Delta$IC and report a bound; do not use top-$k$ as primary],
+      [F-04], [Simpler challenger matches the portfolio profile with less turnover], [High],
+        [Sharpe #fmt(dec.tilt_sharpe, 3) vs #fmt(dec.sharpe1, 3); MDD #pct(dec.tilt_mdd, 1) vs #pct(dec.mdd1, 1); turnover #fmt(dec.tilt_turn, 2) vs #fmt(dec.turn1, 2)],
+        [Parsimony: use the simpler scale unless incremental value is shown],
+      [F-05], [Geometry matters more than radius; ellipsoid stability gain is powered], [Medium],
+        [$Delta$dispersion #fmt(val.ellstab20_effect, 4) #ci(val.ellstab20_lo, val.ellstab20_hi, 4); power #pct(val.ellstab20_power, 0); Sharpe difference not distinguishable from zero],
+        [Diagnostic comparator; do not tune the radius; test concentration penalties],
+      [F-06], [Validation lacks independence], [High],
+        [Owner is the sole reviewer; no finance or portfolio-risk referee],
+        [Independent validation before any production use],
+      [F-07], [External validity limited by the current-listed ETF universe], [Medium],
+        [72 current-listed ETFs; closed funds omitted; no survivorship-free claim],
+        [New data card and pre-registration for a survivorship-free universe],
+      table.hline(stroke: 0.8pt),
+    )
+  ],
+  caption: [Validation findings register. Severity is an owner assessment, not a committee rating. The evidence column points to the measured artifact; the disposition is the action the finding supports.],
+) <tab-findings>
+
+The rating profile is in @tab-rating. It is deliberately a profile, not a weighted score: a composite
+number would hide which dimension failed. The overall judgment is a decision, not an average.
+
+#figure(
+  table(
+    columns: (1.55fr, 0.9fr, 2.3fr),
+    align: (left, left, left),
+    inset: (x: 4pt, y: 3.5pt),
+    stroke: none,
+    table.hline(stroke: 0.8pt),
+    table.header([*Dimension*], [*Rating*], [*Basis*]),
+    table.hline(stroke: 0.4pt),
+    [Conceptual soundness], [Weak], [Proposition 1 is sound; Proposition 2 says a symmetric scale has no direction; alignment is near zero],
+    [Implementation], [Strong], [Tests, fatal solver policy, reproducible aggregates],
+    [Outcomes], [Negative], [H1 and H3 fail; H2 non-inferiority passes],
+    [Benchmarking], [Adverse], [Trailing-volatility challenger matches the profile with lower turnover],
+    [Sensitivity], [Adequate], [Costs 5–50 bps; block grid 3–24; geometry is post-hoc],
+    [Monitoring], [Defined, not live], [Activation, alignment, dispersion, turnover, challenger triggers],
+    [Independence], [Not met], [Owner-only review; no independent validator],
+    table.hline(stroke: 0.4pt),
+    [*Overall*], [*High residual risk*], [*For use as a robustness overlay; research diagnostic only*],
+    table.hline(stroke: 0.8pt),
+  ),
+  caption: [Model risk rating profile. The rating is an owner assessment under the validation framework; it is not a committee decision and does not certify fitness for production.],
+) <tab-rating>
+
+*Validation decision.* Reject the model for use as a robustness overlay. Accept it, with conditions, as a
+research diagnostic and as a negative-result case study. The conditions are:
+
++ Research only. No live capital, no client money, and no production allocation.
++ Label the box penalty as a volatility tilt, not as a robustness mechanism. The label must match the
+  measured mechanism.
++ Do not claim a tail improvement. H1 and H3 fail; H2 is a non-inferiority guardrail, not evidence of
+  improvement.
++ A future version must pre-register a directional uncertainty signal and a decision-level endpoint with a
+  declared MDE. The acceptance test is a positive $Delta$IC with a 90% interval excluding zero in an
+  adequately powered design, not a favourable portfolio point estimate.
++ Independent validation is required before any production use. The current review is owner-only.
+
+The stop rule follows from the same evidence. If a future version cannot show a positive $Delta$IC with an
+interval excluding zero in a pre-registered, adequately powered test, it should not be deployed as a
+robustness overlay. If it is deployed as a volatility tilt, the documentation must say so, and the monitoring
+must track the tilt and the challenger rather than the robustness claim.
+
+// ---------------------------------------------------------------------------
+// 10
+// ---------------------------------------------------------------------------
+
 = What would change the answer
 
-Not a new feature search on the same data. Four conditions, in order of importance:
+Not a new feature search on the same data. Five conditions, in order of importance:
 
 + *A directional uncertainty signal.* The penalty must predict the *sign* of the forecast error, not only
   its magnitude: high expected return should come with low uncertainty, or the penalty must be applied only
@@ -683,16 +1018,22 @@ Not a new feature search on the same data. Four conditions, in order of importan
   direction the decision cannot use. The ellipsoidal set charges concentration instead and is the better
   match.
 + *A decision-level endpoint and a declared power.* The rank IC and top-$k$ spread of the robust score are
-  measurable on every rebalance and are far better powered than a portfolio-return comparison. A
-  pre-registration should state the endpoint, the minimum detectable effect, and the number of dates needed.
+  measurable on every rebalance. They are better scaled than a portfolio-return comparison, but they are not
+  automatically better powered: the rank-IC endpoint resolves about #fmt(val.ic_mde, 3) IC and the top-$k$
+  endpoint is underpowered. A pre-registration should state the endpoint, the minimum detectable effect, and
+  the number of dates needed.
 + *Separated economic and statistical thresholds.* Report the point estimate against the economic threshold,
   and the interval against zero. Do not require the interval to clear the economic threshold; that
   conjunction is a different, much stricter test.
++ *An independent, adequately powered validation.* The current review is owner-only, and the validation
+  adequacy of the ranking endpoint is below the 80% bar at the observed effect. A production decision would
+  require an independent validator, a pre-registered endpoint with declared power, and a challenger that the
+  model beats on decision quality, not just on profile.
 
 The holdout remains untouched. A fourth attempt on this data is not justified: the effect-size audit finds
 that the surviving block-aware signals have intervals that include zero, and trailing volatility dominates
 the conditional scale. A future attempt needs new data or a genuinely different object, and it needs a
-pre-registration with the four conditions above.
+pre-registration with the five conditions above.
 
 // ---------------------------------------------------------------------------
 // 9
@@ -726,6 +1067,16 @@ pre-registration with the four conditions above.
 - The v2/v3 analysis plans and their stop decisions were committed together after the development results
   were computed. That record documents the rule and the outcome together; it is not a prospectively
   registered plan.
+- The validation adequacy calculation is post-hoc. It uses the observed bootstrap standard error and a normal
+  approximation, and it assumes the standard error scales as $1\/sqrt(n)$. It is a design diagnostic, not a
+  guarantee about a future sample.
+- The ranking endpoint is underpowered at the observed effect. The paper reports a bound above the MDE; it
+  does not establish that the penalty has no ranking effect of any size.
+- The model risk rating and the findings severities are owner assessments. There is no independent validator,
+  no model risk committee, and no finance or portfolio-risk referee. The regulatory mapping is structural,
+  not a compliance attestation.
+- Materiality is measured as decision churn and turnover, not as assets under management. There is no
+  capacity, market-impact, or live-execution analysis.
 - The paper is not peer-reviewed.
 
 // ---------------------------------------------------------------------------
@@ -741,11 +1092,14 @@ gitignored. The main commands are:
 python scripts/build_snapshot.py --force
 python scripts/check_data.py
 python scripts/run_baseline.py --raw data/raw --feature-set v1 --report-end 2024-12-31
-python scripts/run_information_audit.py --raw data/raw --feature-set v1 --out results/tables
+python scripts/run_information_audit.py --raw data/raw --feature-set v1
 python scripts/run_dro_experiment.py --raw data/raw_v2 --start 2010-01-01 --end 2024-11-30 --feature-set v1 --suffix _v1clean
 python scripts/analyze_dro_experiment.py --suffix _v1clean --raw data/raw_v2
 python scripts/run_decision_reliability_audit.py --raw data/raw_v2 --suffix _v1
+python scripts/analyze_decision_reliability.py --raw data/raw_v2 --suffix _v1
+python scripts/run_volatility_tilt_check.py --raw data/raw_v2 --suffix _v1
 python scripts/run_inference_stress.py --suffix _v1clean --raw data/raw_v2
+python scripts/run_validation_adequacy.py --published paper/published-results-clean
 EPISTEMIC_DRO_DATA=paper/published-results-clean python scripts/build_paper.py
 pytest -q
 ruff check .
@@ -822,7 +1176,23 @@ directory. The previous edition is archived at `paper/archive/v1_holdout_untouch
 + Goldfarb, D., & Iyengar, G. (2003). Robust portfolio selection problems. *Mathematics of
   Operations Research*, 28(1), 1–38.
 
-#pagebreak()
++ Board of Governors of the Federal Reserve System, & Office of the Comptroller of the
+  Currency. (2011). *Supervisory guidance on model risk management* (SR 11-7 / OCC
+  2011-12).
+
++ Prudential Regulation Authority. (2023). *Model risk management principles for banks*
+  (Supervisory Statement SS1/23). Bank of England.
+
++ Financial Stability Board. (2017). *Artificial intelligence and machine learning in
+  financial services: Market developments and financial stability implications*.
+
++ International Organization of Securities Commissions. (2021). *The use of artificial
+  intelligence and machine learning by market intermediaries and asset managers*
+  (Final Report FR/2021).
+
++ Elmachtoub, A. N., & Grigas, P. (2022). Smart "predict, then optimize."
+  *Management Science*, 68(1), 9–26.
+
 #heading(numbering: none)[Appendix A. Claim ledger]
 <app-claims>
 
@@ -835,7 +1205,7 @@ means the rule was fixed before the result; `Post-hoc` means computed after the 
 means a stop or a choice, not a measurement; `Not claimed` means outside the paper's scope.
 
 #figure(
-  block[
+  block(width: 100%)[
     #set text(size: 8.4pt)
     #table(
       columns: (1.3fr, 0.9fr, 2.5fr),
@@ -891,6 +1261,28 @@ means a stop or a choice, not a measurement; `Not claimed` means outside the pap
         [MDE for a 20% improvement #pct(dec.mde_thr_block, 0) at 179 months; the observed effect is
          #pct(v1_boot.rel_mdd_point, 1). #linebreak()
          *Changes if:* a longer sample, or a separated economic/statistical rule.],
+      [The decision-level ranking endpoint is better scaled but still underpowered for the observed effect.],
+        [Post-hoc power calculation],
+        [$Delta$IC MDE #fmt(val.ic_mde, 3), power #pct(val.ic_power, 0) at the observed
+         #fmt(val.ic_effect, 4), about #fmt(val.ic_n80, 0) months for 80% power. The bound is
+         #fmt(val.ic_mde, 3), not zero. #linebreak()
+         *Changes if:* a larger sample, a lower-noise endpoint, or a stronger directional signal.],
+      [The ellipsoidal stability gain is the one adequately powered decision effect.],
+        [Post-hoc power calculation; diagnostic comparator],
+        [Power #pct(val.ellstab20_power, 0) at the observed #fmt(val.ellstab20_effect, 4); MDE
+         #fmt(val.ellstab20_mde, 4); about #fmt(val.ellstab20_n80, 0) months for 80% power. Its Sharpe
+         difference is not distinguishable from zero. #linebreak()
+         *Changes if:* a different error covariance, cap, or sample.],
+      [The model is high residual risk for use as a robustness overlay; it is a research diagnostic.],
+        [Decision; owner assessment under the validation framework],
+        [Findings F-01 to F-07 in @tab-findings; rating profile in @tab-rating; no independent validator.
+         #linebreak()
+         *Changes if:* an independent, adequately powered validation shows a positive $Delta$IC with an
+         interval excluding zero.],
+      [The regulatory mapping establishes compliance.],
+        [Not claimed],
+        [The mapping is structural, not an audit or a filing. #linebreak()
+         *Changes if:* an independent validator and a formal supervisory review.],
       [The verdict is not an artifact of iid resampling.],
         [Post-hoc robustness],
         [H1, H2, and H3 verdicts identical under iid and block bootstraps at 3/6/12/24 months. #linebreak()
@@ -910,7 +1302,7 @@ means a stop or a choice, not a measurement; `Not claimed` means outside the pap
         [One universe, one period, one class of ambiguity set. #linebreak()
          *Changes if:* a directional signal and a matched geometry, tested on new data.],
       table.hline(stroke: 0.8pt),
-    ),
+    )
   ],
   caption: [Claim ledger. The status vocabulary is defined above.],
 ) <tab-claims>

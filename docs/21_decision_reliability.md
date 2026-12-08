@@ -261,8 +261,12 @@ The mapping is:
 
 - H3 asked whether switching the penalty on changes the tail metrics. The decision-level
   analogue asks whether it changes the *ranking*, which is the channel through which it could
-  change anything. The audit is better powered: 179 cross-sections $\times$ ~70 assets rather
-  than 179 portfolio returns.
+  change anything. The audit is better *scaled*: 179 cross-sections $\times$ ~70 assets rather
+  than 179 portfolio returns. It is not automatically better powered. The validation-adequacy
+  analysis reports the MDE and power of each endpoint. At the observed effect the rank-IC
+  endpoint has about 31% power and the top-$k$ endpoint about 10%; the ellipsoidal stability
+  endpoint at $\kappa=20$ is the one adequately powered decision effect. See
+  `docs/22_model_risk_validation.md` §6.
 - H1 asked whether the penalty improves drawdown by 20% relative. The audit adds the
   minimum detectable effect of that test, so the reader can see whether a failure is evidence
   of absence or absence of evidence.

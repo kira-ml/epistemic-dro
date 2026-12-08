@@ -452,3 +452,78 @@ Realized volatility falls from 13.71% to 13.34% and mean net return from 12.19% 
 **Claim scope:** unchanged. The 2025-2026 holdout remains untouched; no holdout command was run.
 
 **Review:** 2026-12-06.
+
+---
+
+## DEC-20261208-001 - Model-risk validation framing (v2.1)
+
+**Decision:** Add a model-risk validation layer to the project. Recast the paper as a decision-validation case study while keeping the pre-registered H1/H2/H3 tests and the v1 verdict unchanged. The new layer is labelled post-hoc.
+
+**Rationale:** The v2.0 audit answered the decision-reliability question. A model risk function asks a further question: is the model fit for its intended use, and is the evidence strong enough to support that judgment? The project had the evidence but not the validation structure.
+
+**Scope:** no change to the frozen protocol, universe, metrics, splits, costs, or claim scope. No holdout run.
+
+**Review:** 2026-12-20.
+
+---
+
+## DEC-20261208-002 - Validation adequacy added
+
+**Decision:** Add a validation-adequacy analysis that reports, for every endpoint, the observed effect, standard error, minimum detectable effect at 80% power, power at the observed effect, and the sample multiple needed for 80% power.
+
+**Findings:** the H1 rule has 5% power at its own 20% threshold. The rank-IC endpoint has an MDE of 0.0227 and 31% power at the observed 0.0106; the top-k endpoint has 10% power. The ellipsoidal stability gain at kappa=20 is the one adequately powered decision effect (99.6% power).
+
+**Interpretation:** a null is a bound above the MDE, not proof of absence. The paper's earlier "better powered" phrasing is corrected to "better scaled, not automatically better powered."
+
+**Evidence:** `scripts/run_validation_adequacy.py`; `paper/published-results-clean/validation_adequacy.json`; `docs/22_model_risk_validation.md` §6.
+
+**Review:** 2026-12-20.
+
+---
+
+## DEC-20261208-003 - Model risk rating: reject as a robustness overlay
+
+**Decision:** Rate the model high residual risk for use as a robustness overlay. Accept it, with conditions, as a research diagnostic.
+
+**Basis:** the box penalty is active but directionally uninformative; a trailing-volatility challenger matches the portfolio profile with lower turnover; the ranking endpoint is underpowered; validation is owner-only.
+
+**Conditions:** research only; label as a volatility tilt; no tail-improvement claim; future version needs a directional signal and an adequately powered decision-level endpoint; independent validation before production.
+
+**Evidence:** `docs/22_model_risk_validation.md` §7-§9; paper Tables 11-12.
+
+**Review:** 2026-12-20.
+
+---
+
+## DEC-20261208-004 - Model card corrected to the clean v1 run
+
+**Decision:** Replace the stale model-card result table (M1 0.816, B5 0.798, B1 0.673) with the clean `_v1clean` run used by the paper (M1 0.807, B5 0.802, B1 0.672; MDD -24.70/-24.67/-26.62; CVaR -8.35/-8.40/-9.76).
+
+**Reason:** the earlier table predates the drift correction in `20_v1_drift_correction.md`. Two result tables in the operating record must not disagree.
+
+**Scope:** documentation correction only; no rerun; no verdict change.
+
+**Review:** 2026-12-20.
+
+---
+
+## DEC-20261208-005 - Documentation deviation for the validation edition
+
+**Decision:** Update the frozen charter, model card, risk register, monitoring plan, and documentation register for the v2.1 validation edition. The pre-registered tests are unchanged.
+
+**Deviation:** the charter and model card were frozen. The changes add a validation decision, acceptance criteria, findings, rating, and monitoring triggers. They do not change H1/H2/H3, the primary metric, the split, the constraints, the cost model, or the universe.
+
+**Approved by:** Ken Ira Talingting (owner). Independent review remains outstanding (F-06).
+
+**Review:** 2026-12-20.
+
+---
+
+## Deviation log (v2.1)
+
+| Date | Document | Deviation | Reason | Approved by |
+|---|---|---|---|---|
+| 2026-12-08 | `00_project_charter.md` | Added validation decision and acceptance criteria; updated status | v2.1 validation framing (DEC-20261208-001) | Ken Ira Talingting (owner) |
+| 2026-12-08 | `03_model_card.md` | Updated status, corrected stale result table, added §15 validation rating | Clean-run consistency and validation rating (DEC-20261208-004) | Ken Ira Talingting (owner) |
+| 2026-12-08 | `05_risk_register.md` | Added R19-R23; updated monitoring and review | Validation risks and independence gap | Ken Ira Talingting (owner) |
+| 2026-12-08 | `08_monitoring_plan.md` | Added decision-reliability review triggers | Validation monitoring (DEC-20261208-003) | Ken Ira Talingting (owner) |

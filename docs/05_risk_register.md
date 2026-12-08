@@ -1,8 +1,8 @@
 # Risk Register and Pre-Mortem — Epistemic-Aware DRO
 
 **Date:** 2026-10-27<br>
-**Last updated:** 2026-11-02<br>
-**Status:** Frozen v1.1-rigor (ETF pivot; G1 in progress)<br>
+**Last updated:** 2026-12-08<br>
+**Status:** Active — v2.1 validation edition; v1 protocol unchanged<br>
 **Owner:** Ken Ira Talingting
 
 ---
@@ -46,6 +46,11 @@ It is 2026-11-30. The project failed. Why?
 | R16 | Low cross-sectional breadth | High | High | < 50 eligible ETFs; weak dispersion | Report breadth per month; power limitation; no broad-market claim | Stop if too thin |
 | R17 | Public data revision / provider drift | Medium | Medium | Snapshot cannot be reproduced | Record pull date and SHA-256 manifest; pin the snapshot | Rebuild and disclose |
 | R18 | Rigor theater — gates exist but are not enforced | Medium | High | No ledger entry for a claimed gate; tests skipped | Ledger evidence; CI-style checks; pre-mortem review | Block the claim until evidenced |
+| R19 | Validation power failure — the test cannot see a decision-relevant effect | High | High | MDE above the economic threshold; low power at the observed effect | Declare the endpoint, MDE, and power before the run; report a bound on a null | Do not claim absence beyond the MDE |
+| R20 | Challenger redundancy — a simpler model matches the model | High | High | Challenger within noise at lower turnover or complexity | Pre-declared challenger; parsimony test; report both | Do not claim incremental value without a decision-quality difference |
+| R21 | Regulatory overreach — claiming SR 11-7 / SS1/23 compliance | Medium | High | "Compliant", "approved", or "validated" language without an independent validator | Structural mapping only; explicit non-claims; legal review before any external filing | Rewrite the claim; withdraw the compliance implication |
+| R22 | Independence gap — owner is the sole reviewer | High | High | No external reviewer; no model risk committee | Disclose; seek independent validation before production | No production claim until reviewed |
+| R23 | Decision materiality without decision quality — the model changes the book but not the outcome | High | High | High divergence with flat $\Delta$IC; no improvement over a tilt | Report materiality and usefulness separately; label the mechanism | Withdraw the robustness claim; relabel as a tilt |
 
 ---
 
@@ -75,6 +80,9 @@ Weekly during November:
 - Cost sensitivity.
 - Eligible ETF count per month.
 - Whether the claim still matches the evidence (methods study, not stock selection).
+- Validation adequacy: the declared endpoint, MDE, and power.
+- Challenger performance: does the simpler scale still match the model?
+- Independence: has an external reviewer challenged the model?
 
 ---
 
@@ -88,3 +96,4 @@ Weekly during November:
 | 2026-11-07 | Owner | Leakage/baseline review |
 | 2026-11-21 | Owner | Ablation review |
 | 2026-11-30 | Owner | Final claim review |
+| 2026-12-08 | Owner | Validation edition: R19–R23 added; model risk rating and independence gap recorded |

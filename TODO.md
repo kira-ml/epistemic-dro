@@ -1,9 +1,23 @@
 # TODO — Epistemic-Aware DRO
 
-**Last updated:** 2026-11-29
-**Current state:** v1 frozen verdict (H1/H3 fail, H2 non-inferiority pass); v2/v3 stopped before holdout; **v2.0 decision-reliability edition complete** (post-hoc audit, no verdict change); **no v4 on this data**; 2025–2026 holdout **untouched**; 135 tests; verifier 79/79.
-**Release state:** `v1.0.0` → `7511597`; `v1.0.1` → `7550f5b`; `v1.1.0` → `f6b75dd`. `v2.0.0` is the decision-reliability edition; tag and GitHub release are the remaining manual step.
-**Rule:** the remaining work is **release, verification, and distribution** — not another model search on the same data.
+**Last updated:** 2026-12-08
+**Current state:** v1 frozen verdict (H1/H3 fail, H2 non-inferiority pass); v2/v3 stopped before holdout; **v2.0 decision-reliability edition** and **v2.1 model-risk validation edition** complete (post-hoc, no verdict change); validation decision: reject as a robustness overlay, research diagnostic only; **no v4 on this data**; 2025–2026 holdout **untouched**; 144 tests; verifier 98/98.
+**Release state:** `v1.0.0` → `7511597`; `v1.0.1` → `7550f5b`; `v1.1.0` → `f6b75dd`; `v2.0.0` → `17396c8`. `v2.1.0` is the validation edition; tag and GitHub release are the remaining manual step.
+**Rule:** the remaining work is **release, independent review, and distribution** — not another model search on the same data.
+
+### 2026-12-08 — v2.1 model-risk validation edition
+
+- [x] Model inventory, tier, materiality, and validation framework mapping (`docs/22_model_risk_validation.md`).
+- [x] Validation-adequacy analysis: per-endpoint MDE, power at the observed effect, sample multiple
+      (`src/epistemic_dro/validation.py`, `scripts/run_validation_adequacy.py`).
+- [x] Validation artifact staged at `paper/published-results-clean/validation_adequacy.json` and `.csv`.
+- [x] Findings register (F-01–F-07), residual model-risk rating, conditions for use, stop rule.
+- [x] Monitoring triggers added to `docs/08_monitoring_plan.md`; risks R19–R23 added to `docs/05`.
+- [x] Paper v2.1: validation lens, adequacy table, findings, rating, updated abstract/intro/limitations/claims.
+- [x] Model card corrected to the clean `_v1clean` run; stale 0.816/0.798/0.673 table removed.
+- [x] Verifier extended; 98/98 checks pass.
+- [ ] Tag `v2.1.0`, publish the GitHub release, refresh the one-pager and carousel.
+- [ ] Seek an independent finance / model-risk reviewer (F-06); no production claim until then.
 
 ### 2026-11-29 — v2.0 decision-reliability edition
 
@@ -13,7 +27,7 @@
 - [x] κ × geometry decision audit, 179 months, two geometries (`run_decision_reliability_audit.py`).
 - [x] Response curves, alignment split, MDE (`analyze_decision_reliability.py`, `run_inference_stress.py`).
 - [x] Paper v2 (*Robust to what?*), README, decision log, final-report addendum, project state.
-- [x] Verifier extended to the new artifacts; 79/79 checks pass.
+- [x] Verifier extended to the new artifacts; 79/79 checks passed at v2.0 (98/98 after v2.1).
 - [x] v1 edition archived at `paper/archive/v1_holdout_untouched.typ`.
 - [x] Direct trailing-volatility tilt comparator (`run_volatility_tilt_check.py`): matched portfolio
       profile, lower turnover; the bootstrap scale is not merely volatility (correlation 0.478) but its
